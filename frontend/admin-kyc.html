@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin KYC - NovaHub</title>
+<style>
+  :root{
+    --brand:#FF704F;--brand2:#8B5CF6;
+    --bg:#F5F7FB;--card:#ffffff;--text:#1a1a1a;--text-light:#6b7280;
+    --border:#E5E7EB;--green:#10B981;--red:#EF4444;
+    --shadow-md:0 8px 24px rgba(0,0,0,0.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);padding:24px}
+  .header{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+  .header h1{font-size:22px;font-weight:800}
+  .header .logo{font-weight:900;font-size:20px}
+  .logo span{color:var(--brand)}
+  .count-badge{background:var(--brand);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px}
+  #denied{display:none;text-align:center;padding:80px 20px;color:var(--text-light)}
+  #loading{text-align:center;padding:60px;color:var(--text-light)}
+  #empty{display:none;text-align:center;padding:60px;color:var(--text-light)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:20px}
+  .card{background:var(--card);border-radius:16px;box-shadow:var(--shadow-md);overflow:hidden;border:1px solid var(--border)}
+  .card img.id-photo{width:100%;display:block;background:#eee;max-height:320px;object-fit:cover}
+  .card-body{padding:18px}
+  .card-body h3{font-size:16px;font-weight:800;margin-bottom:4px}
+  .card-body .meta{font-size:12px;color:var(--text-light);margin-bottom:12px}
+  .field{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px solid var(--border)}
+  .field span:first-child{color:var(--text-light)}
+  .field span:last-child{font-weight:700}
+  textarea{width:100%;margin-top:12px;padding:10px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit;font-size:13px;resize:vertical;min-height:50px}
+  .actions{display:flex;gap:10px;margin-top:14px}
+  .btn{flex:1;padding:11px;border-radius:10px;border:none;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+  .btn-approve{background:var(--green);color:#fff}
+  .btn-reject{background:var(--red);color:#fff}
+  .btn:disabled{opacity:0.5;cursor:not-allowed}
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:#1a1a1a;color:#fff;padding:12px 24px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;transition:all 0.3s;z-index:999}
+  #toast.active{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo">Nova<span>Hub</span></div>
+    <h1>— Validation KYC</h1>
+    <span class="count-badge" id="count-badge" style="display:none">0</span>
+  </div>
+
+  <div id="denied">
+    <h2>Accès refusé</h2>
+    <p>Ce compte n'est pas autorisé à valider les demandes KYC.</p>
+  </div>
+
+  <div id="loading">Chargement des demandes...</div>
+  <div id="empty">Aucune demande en attente pour le moment.</div>
+  <div class="grid" id="grid"></div>
+
+  <div id="toast"></div>
+
+<script>
+const API = '/api';
+const token = localStorage.getItem('novahub_token');
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('active');
+  setTimeout(() => t.classList.remove('active'), 2500);
+}
+
+async function loadPending() {
+  if (!token) {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('denied').style.display = 'block';
+    return;
+  }
+  try {
+    const res = await fetch(API + '/kyc/pending', { headers: { 'Authorization': 'Bearer ' + token } });
+    if (res.status === 403) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('denied').style.display = 'block';
+      return;
+    }
+    const data = await res.json();
+    document.getElementById('loading').style.display = 'none';
+    if (!data.success || !data.data.submissions.length) {
+      document.getElementById('empty').style.display = 'block';
+      return;
+    }
+    renderGrid(data.data.submissions);
+  } catch (e) {
+    document.getElementById('loading').textContent = 'Erreur de connexion au serveur.';
+  }
+}
+
+function renderGrid(subs) {
+  const badge = document.getElementById('count-badge');
+  badge.style.display = 'inline-block';
+  badge.textContent = subs.length + ' en attente';
+
+  document.getElementById('grid').innerHTML = subs.map(s => `
+    <div class="card" id="card-${s.id}">
+      <img class="id-photo" src="${s.photoData}" alt="Photo de vérification">
+      <div class="card-body">
+        <h3>${escapeHtml(s.fullName)}</h3>
+        <div class="meta">${escapeHtml(s.email)} ${s.shopName ? '· ' + escapeHtml(s.shopName) : ''}</div>
+        <div class="field"><span>Nationalité</span><span>${escapeHtml(s.nationality || '-')}</span></div>
+        <div class="field"><span>Type de pièce</span><span>${escapeHtml(s.idType || '-')}</span></div>
+        <div class="field"><span>Numéro de pièce</span><span>${escapeHtml(s.idNumber)}</span></div>
+        <div class="field"><span>Date de naissance</span><span>${s.dateOfBirth || '-'}</span></div>
+        <div class="field"><span>Soumis le</span><span>${new Date(s.createdAt).toLocaleString('fr-FR')}</span></div>
+        <textarea id="note-${s.id}" placeholder="Note (optionnel, visible si refusé)"></textarea>
+        <div class="actions">
+          <button class="btn btn-approve" onclick="review(${s.id}, 'approved')">Approuver</button>
+          <button class="btn btn-reject" onclick="review(${s.id}, 'rejected')">Refuser</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function review(id, status) {
+  const note = document.getElementById('note-' + id).value.trim();
+  const buttons = document.querySelectorAll(`#card-${id} button`);
+  buttons.forEach(b => b.disabled = true);
+  try {
+    const res = await fetch(API + '/kyc/' + id + '/review', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ status, note })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast(status === 'approved' ? 'Demande approuvée' : 'Demande refusée');
+      document.getElementById('card-' + id).remove();
+      const remaining = document.querySelectorAll('.card').length;
+      document.getElementById('count-badge').textContent = remaining + ' en attente';
+      if (remaining === 0) document.getElementById('empty').style.display = 'block';
+    } else {
+      showToast(data.message || 'Erreur');
+      buttons.forEach(b => b.disabled = false);
+    }
+  } catch (e) {
+    showToast('Erreur de connexion au serveur');
+    buttons.forEach(b => b.disabled = false);
+  }
+}
+
+loadPending();
+</script>
+</body>
+</html>

@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Créer ma boutique - NovaHub</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0f1e3a; min-height: 100vh; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+    .navbar { background: rgba(255,255,255,0.04); border-bottom: 1px solid rgba(255,255,255,0.08); padding: 14px 0; position: fixed; top: 0; left: 0; right: 0; z-index: 100; backdrop-filter: blur(12px); }
+    .nav-inner { max-width: 1200px; margin: 0 auto; padding: 0 28px; display: flex; justify-content: space-between; align-items: center; }
+    .logo { display: flex; align-items: center; gap: 9px; text-decoration: none; font-weight: 800; font-size: 18px; }
+    .logo-box { width: 34px; height: 34px; background: linear-gradient(135deg, #FF704F, #8B5CF6); border-radius: 9px; display: flex; align-items: center; justify-content: center; }
+    .logo-name { color: #fff; }
+    .logo-name em { color: #FF704F; font-style: normal; }
+    .nav-login { font-size: 13px; color: rgba(255,255,255,0.55); display: flex; align-items: center; gap: 7px; }
+    .nav-login-link { color: #FF704F; font-weight: 700; text-decoration: none; cursor: pointer; }
+    .split-layout { display: flex; min-height: 100vh; padding-top: 62px; }
+    .left-panel { width: 42%; min-width: 360px; background: linear-gradient(160deg, #1a2a4a 0%, #0f1e3a 60%, #12103a 100%); padding: 60px 48px; display: flex; flex-direction: column; justify-content: center; position: sticky; top: 62px; height: calc(100vh - 62px); overflow: hidden; }
+    .left-panel::before { content: ''; position: absolute; width: 500px; height: 500px; background: radial-gradient(circle, rgba(255,112,79,0.12) 0%, transparent 65%); border-radius: 50%; top: -150px; right: -180px; }
+    .left-panel::after { content: ''; position: absolute; width: 350px; height: 350px; background: radial-gradient(circle, rgba(139,92,246,0.1) 0%, transparent 65%); border-radius: 50%; bottom: -100px; left: -100px; }
+    .left-content { position: relative; z-index: 2; }
+    .step-indicator { display: flex; align-items: center; margin-bottom: 48px; }
+    .step-dot { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; transition: all .4s ease; }
+    .step-dot.done { background: #10B981; color: #fff; }
+    .step-dot.active { background: #FF704F; color: #fff; box-shadow: 0 0 0 4px rgba(255,112,79,0.25); }
+    .step-dot.pending { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.3); border: 1.5px solid rgba(255,255,255,0.12); }
+    .step-line { width: 40px; height: 2px; background: rgba(255,255,255,0.1); transition: background .4s ease; }
+    .step-line.done { background: #10B981; }
+    .left-headline { font-size: 32px; font-weight: 900; color: #fff; line-height: 1.2; margin-bottom: 14px; letter-spacing: -0.5px; }
+    .left-headline em { color: #FDB913; font-style: normal; display: block; }
+    .left-sub { font-size: 14px; color: rgba(255,255,255,0.6); line-height: 1.65; margin-bottom: 44px; max-width: 300px; }
+    .trust-points { display: flex; flex-direction: column; gap: 16px; }
+    .trust-item { display: flex; align-items: flex-start; gap: 12px; }
+    .trust-icon { width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .trust-text strong { display: block; font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 2px; }
+    .trust-text span { font-size: 12px; color: rgba(255,255,255,0.45); }
+    .right-panel { flex: 1; background: #f7f7f8; display: flex; align-items: flex-start; justify-content: center; padding: 40px 32px 60px; min-height: calc(100vh - 62px); }
+    .form-card { background: #fff; border-radius: 20px; padding: 40px 44px; box-shadow: 0 8px 48px rgba(0,0,0,0.1); width: 100%; max-width: 480px; margin-top: 20px; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .step-header { margin-bottom: 28px; }
+    .step-eyebrow { font-size: 11px; font-weight: 800; color: #FF704F; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 6px; }
+    .step-title { font-size: 22px; font-weight: 900; color: #111; line-height: 1.25; letter-spacing: -0.3px; }
+    .step-desc { font-size: 13px; color: #888; margin-top: 6px; line-height: 1.55; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 11px; font-weight: 800; color: #444; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.6px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px 14px; border: 1.5px solid #e8e8e8; border-radius: 10px; font-family: inherit; font-size: 14px; color: #222; background: #fff; outline: none; transition: all .2s; }
+    .form-group textarea { resize: vertical; min-height: 90px; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #FF704F; box-shadow: 0 0 0 3px rgba(255,112,79,0.08); }
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    .input-wrap input { padding-right: 54px; }
+    .input-btn { position: absolute; right: 10px; background: none; border: none; cursor: pointer; font-size: 11px; font-weight: 800; color: #aaa; padding: 4px 6px; font-family: inherit; letter-spacing: 0.3px; }
+    .input-btn:hover { color: #FF704F; }
+    .phone-row { display: flex; gap: 0; }
+    .country-code { flex-shrink: 0; padding: 12px 10px 12px 14px; border: 1.5px solid #e8e8e8; border-right: none; border-radius: 10px 0 0 10px; font-family: inherit; font-size: 13px; font-weight: 700; color: #333; background: #f5f5f5; outline: none; cursor: pointer; transition: all .2s; appearance: none; -webkit-appearance: none; width: auto; min-width: 80px; max-width: 110px; }
+    .country-code:focus { border-color: #FF704F; box-shadow: 0 0 0 3px rgba(255,112,79,0.08); }
+    .phone-row .phone-num { flex: 1; padding: 12px 14px; border: 1.5px solid #e8e8e8; border-radius: 0 10px 10px 0; font-family: inherit; font-size: 14px; color: #222; background: #fff; outline: none; transition: all .2s; min-width: 0; }
+    .phone-row .phone-num:focus { border-color: #FF704F; box-shadow: 0 0 0 3px rgba(255,112,79,0.08); }
+    .pwd-reqs { background: #fafafa; border: 1px solid #f0f0f0; border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
+    .pwd-reqs div { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #999; margin-bottom: 4px; }
+    .pwd-reqs div:last-child { margin-bottom: 0; }
+    .req-dot { width: 16px; height: 16px; border-radius: 50%; background: #e8e8e8; display: flex; align-items: center; justify-content: center; font-size: 9px; color: #fff; flex-shrink: 0; transition: background .2s; }
+    .req-dot.done { background: #10B981; }
+    .req-dot.done::after { content: '✓'; }
+    .checkbox-group { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 20px; margin-top: 4px; }
+    .checkbox-group input[type="checkbox"] { width: 17px; height: 17px; cursor: pointer; accent-color: #FF704F; flex-shrink: 0; margin-top: 2px; }
+    .checkbox-group label { font-size: 12px; color: #777; cursor: pointer; line-height: 1.55; text-transform: none; letter-spacing: normal; font-weight: 500; }
+    .checkbox-group label a { color: #FF704F; text-decoration: none; font-weight: 700; }
+    .btn-primary { width: 100%; padding: 15px; background: #FDB913; color: #000; border: none; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit; transition: all .25s ease; box-shadow: 0 4px 18px rgba(253,185,19,0.32); }
+    .btn-primary:hover { background: #f5a500; box-shadow: 0 6px 26px rgba(253,185,19,0.48); transform: translateY(-2px); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; transform: none; }
+    .btn-ghost { background: none; border: none; cursor: pointer; font-family: inherit; font-size: 13px; color: #aaa; font-weight: 600; padding: 8px 0; text-decoration: underline; display: block; margin: 10px auto 0; text-align: center; }
+    .btn-ghost:hover { color: #555; }
+    .sms-info { background: #f0faf6; border: 1px solid #d1f0e4; border-radius: 10px; padding: 14px 16px; margin-bottom: 20px; display: flex; align-items: flex-start; gap: 10px; }
+    .sms-info-icon { font-size: 18px; flex-shrink: 0; }
+    .sms-info-text { font-size: 13px; color: #2d6a4f; line-height: 1.5; }
+    .sms-info-text strong { font-weight: 700; }
+    .otp-row { display: flex; gap: 10px; justify-content: center; margin: 20px 0; }
+    .otp-input { width: 52px; height: 60px; text-align: center; font-size: 24px; font-weight: 800; color: #111; border: 2px solid #e8e8e8; border-radius: 12px; outline: none; transition: all .2s; font-family: inherit; background: #fff; }
+    .otp-input:focus { border-color: #FF704F; box-shadow: 0 0 0 3px rgba(255,112,79,0.1); }
+    .otp-input.filled { border-color: #FF704F; color: #FF704F; }
+    .resend-row { text-align: center; font-size: 12px; color: #aaa; margin-top: 4px; }
+    .resend-btn { background: none; border: none; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 700; color: #FF704F; padding: 0; }
+    .resend-btn:disabled { color: #ccc; cursor: not-allowed; }
+    .shop-preview { background: linear-gradient(135deg, #1a2a4a, #0f1e3a); border-radius: 14px; padding: 18px 20px; margin-bottom: 20px; display: flex; align-items: center; gap: 14px; }
+    .shop-avatar { width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, #FF704F, #8B5CF6); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: #fff; flex-shrink: 0; transition: all .3s; }
+    .shop-preview-info strong { display: block; font-size: 15px; font-weight: 800; color: #fff; }
+    .shop-preview-info span { font-size: 12px; color: rgba(255,255,255,0.45); }
+    .preview-badge { margin-left: auto; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: #10B981; font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 20px; letter-spacing: 0.5px; text-transform: uppercase; }
+    .slug-wrap { position: relative; display: flex; align-items: center; }
+    .slug-prefix { position: absolute; left: 14px; font-size: 13px; color: #aaa; font-weight: 600; pointer-events: none; white-space: nowrap; }
+    .slug-wrap input { padding-left: 115px; }
+    .color-picker-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+    .color-swatch { width: 30px; height: 30px; border-radius: 8px; cursor: pointer; border: 2px solid transparent; transition: all .2s; }
+    .color-swatch.selected { border-color: #111; transform: scale(1.15); }
+    .edit-later { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #aaa; margin-top: 18px; padding-top: 16px; border-top: 1px solid #f0f0f0; }
+    .divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: #ccc; font-size: 11px; font-weight: 700; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #f0f0f0; }
+    .form-footer { text-align: center; font-size: 12px; color: #aaa; margin-top: 18px; line-height: 1.6; }
+    .form-footer a { color: #FF704F; text-decoration: none; font-weight: 700; }
+    .login-toggle { display: flex; gap: 8px; margin-bottom: 16px; }
+    .login-toggle-btn { flex: 1; padding: 9px 0; border: 1.5px solid #e8e8e8; border-radius: 8px; background: #fff; font-family: inherit; font-size: 12px; font-weight: 700; color: #aaa; cursor: pointer; transition: all .2s; }
+    .login-toggle-btn.active { border-color: #FF704F; color: #FF704F; background: #fff5fa; }
+    .forgot-link { text-align: right; margin-top: -8px; margin-bottom: 14px; }
+    .forgot-link a { font-size: 12px; color: #FF704F; text-decoration: none; font-weight: 700; }
+    .success-screen { text-align: center; padding: 20px 0; }
+    .success-icon { width: 72px; height: 72px; background: linear-gradient(135deg, #10B981, #059669); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 32px; }
+    .success-title { font-size: 22px; font-weight: 900; color: #111; margin-bottom: 10px; }
+    .success-sub { font-size: 14px; color: #888; line-height: 1.6; margin-bottom: 28px; }
+    #login-view { display: none; }
+    .spinner { display: inline-block; width: 15px; height: 15px; border: 2px solid rgba(0,0,0,0.15); border-top-color: #000; border-radius: 50%; animation: spin .6s linear infinite; vertical-align: middle; margin-right: 6px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .toast { position: fixed; bottom: -100px; left: 50%; transform: translateX(-50%); background: #1a1a1a; color: #fff; padding: 13px 22px; border-radius: 10px; font-size: 13px; font-weight: 600; z-index: 9999; transition: bottom .35s cubic-bezier(.34,1.56,.64,1); white-space: nowrap; max-width: 90vw; text-align: center; }
+    .toast.active { bottom: 24px; }
+    .toast.success { background: #10B981; }
+    .toast.error { background: #ef4444; }
+    @media (max-width: 900px) { .left-panel { display: none; } .right-panel { background: #0f1e3a; padding: 24px 16px 60px; } .form-card { box-shadow: none; } }
+    @media (max-width: 480px) { .form-card { padding: 28px 20px; } .form-row { grid-template-columns: 1fr; gap: 0; } .otp-input { width: 44px; height: 52px; font-size: 20px; } }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="index.html" class="logo">
+        <div class="logo-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        </div>
+        <div class="logo-name">Nova<em>Hub</em></div>
+      </a>
+      <div class="nav-login">
+        Déjà un compte ?
+        <a class="nav-login-link" onclick="showLogin(); return false;" href="#">Se connecter</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="split-layout">
+    <div class="left-panel">
+      <div class="left-content">
+        <div class="step-indicator">
+          <div class="step-dot active" id="sdot-1">1</div>
+          <div class="step-line" id="sline-1"></div>
+          <div class="step-dot pending" id="sdot-2">2</div>
+          <div class="step-line" id="sline-2"></div>
+          <div class="step-dot pending" id="sdot-3">3</div>
+        </div>
+        <div id="left-1">
+          <h1 class="left-headline">Vendez en toute sérénité avec <em>NovaHub</em></h1>
+          <p class="left-sub">Rejoignez des milliers de vendeurs à travers l'Afrique. Votre boutique en ligne en 3 minutes.</p>
+          <div class="trust-points">
+            <div class="trust-item"><div class="trust-icon">🛡️</div><div class="trust-text"><strong>Paiements sécurisés</strong><span>Mobile Money, carte bancaire, livraison contre remboursement</span></div></div>
+            <div class="trust-item"><div class="trust-icon">🌍</div><div class="trust-text"><strong>Marché panafricain</strong><span>Cameroun, Côte d'Ivoire, Sénégal, Nigeria et plus</span></div></div>
+            <div class="trust-item"><div class="trust-icon">⚡</div><div class="trust-text"><strong>Commission 0% le 1er mois</strong><span>Démarrez sans frais. Vendez dès aujourd'hui.</span></div></div>
+          </div>
+        </div>
+        <div id="left-2" style="display:none">
+          <h1 class="left-headline">Vérifiez votre <em>numéro</em></h1>
+          <p class="left-sub">Un code à 6 chiffres a été envoyé par SMS. Cette étape protège votre boutique.</p>
+          <div class="trust-points">
+            <div class="trust-item"><div class="trust-icon">🔒</div><div class="trust-text"><strong>Votre numéro reste confidentiel</strong><span>Il ne sera jamais partagé sans votre accord</span></div></div>
+            <div class="trust-item"><div class="trust-icon">✅</div><div class="trust-text"><strong>Vérification instantanée</strong><span>Le code expire dans 10 minutes</span></div></div>
+          </div>
+        </div>
+        <div id="left-3" style="display:none">
+          <h1 class="left-headline">Donnez une <em>identité</em> à votre boutique</h1>
+          <p class="left-sub">Un nom mémorable, une URL propre, une couleur. Tout est modifiable depuis votre tableau de bord plus tard.</p>
+          <div class="trust-points">
+            <div class="trust-item"><div class="trust-icon">🎨</div><div class="trust-text"><strong>Personnalisez à tout moment</strong><span>Logo, bannière, description — tout depuis le tableau de bord</span></div></div>
+            <div class="trust-item"><div class="trust-icon">🔗</div><div class="trust-text"><strong>URL unique et mémorable</strong><span>novahub.com/boutique/votre-nom</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <div id="register-view">
+        <div class="form-card">
+
+          <!-- ÉTAPE 1 -->
+          <div class="screen active" id="screen-1">
+            <div class="step-header">
+              <div class="step-eyebrow">Étape 1 sur 3 — Votre compte</div>
+              <div class="step-title">Créez votre compte vendeur</div>
+              <div class="step-desc">Vérification SMS à l'étape suivante.</div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Prénom *</label><input type="text" id="reg-firstName" placeholder="Jean" maxlength="50" autocomplete="given-name"></div>
+              <div class="form-group"><label>Nom *</label><input type="text" id="reg-lastName" placeholder="Dupont" maxlength="50" autocomplete="family-name"></div>
+            </div>
+            <div class="form-group"><label>Adresse e-mail *</label><input type="email" id="reg-email" placeholder="votre@email.com" maxlength="100" autocomplete="email"></div>
+            <div class="form-group">
+              <label>Numéro de téléphone *</label>
+              <div class="phone-row">
+                <select class="country-code" id="reg-dialcode">
+                  <option value="+237">🇨🇲 +237</option>
+                  <option value="+225">🇨🇮 +225</option>
+                  <option value="+221">🇸🇳 +221</option>
+                  <option value="+234">🇳🇬 +234</option>
+                  <option value="+223">🇲🇱 +223</option>
+                  <option value="+226">🇧🇫 +226</option>
+                </select>
+                <input class="phone-num" type="tel" id="reg-phone" placeholder="6XX XXX XXX" maxlength="15" autocomplete="tel">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Mot de passe *</label>
+              <div class="input-wrap">
+                <input type="password" id="reg-password" placeholder="Créez un mot de passe sûr" maxlength="100" autocomplete="new-password">
+                <button type="button" class="input-btn" onclick="togglePwd('reg-password', this)">Voir</button>
+              </div>
+              <div class="pwd-reqs">
+                <div><span class="req-dot" id="req1"></span>Au moins 8 caractères</div>
+                <div><span class="req-dot" id="req2"></span>Contient une lettre</div>
+                <div><span class="req-dot" id="req3"></span>Contient un chiffre</div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Confirmer le mot de passe *</label>
+              <div class="input-wrap">
+                <input type="password" id="reg-confirmPassword" placeholder="Répétez le mot de passe" maxlength="100" autocomplete="new-password">
+                <button type="button" class="input-btn" onclick="togglePwd('reg-confirmPassword', this)">Voir</button>
+              </div>
+            </div>
+            <div class="checkbox-group">
+              <input type="checkbox" id="reg-terms">
+              <label for="reg-terms">J'accepte les <a href="#">conditions d'utilisation</a> et la <a href="#">politique de confidentialité</a> de NovaHub</label>
+            </div>
+            <button class="btn-primary" id="btn-step1" onclick="goToStep2()">Continuer — Vérifier mon numéro →</button>
+            <div class="form-footer">Déjà un compte ? <a onclick="showLogin(); return false;" href="#">Se connecter</a></div>
+          </div>
+
+          <!-- ÉTAPE 2 -->
+          <div class="screen" id="screen-2">
+            <div class="step-header">
+              <div class="step-eyebrow">Étape 2 sur 3 — Vérification</div>
+              <div class="step-title">Confirmez votre numéro</div>
+            </div>
+            <div class="sms-info">
+              <div class="sms-info-icon">📱</div>
+              <div class="sms-info-text">Code envoyé au <strong id="phone-display">+237 6XX XXX XXX</strong>. Entrez le code à 6 chiffres.<br><small style="color:#2d6a4f;opacity:0.8">Mode démo : utilisez le code <strong>123456</strong></small></div>
+            </div>
+            <div class="otp-row">
+              <input class="otp-input" type="text" maxlength="1" inputmode="numeric" id="otp-0" oninput="otpInput(this,0)" onkeydown="otpKeydown(event,0)">
+              <input class="otp-input" type="text" maxlength="1" inputmode="numeric" id="otp-1" oninput="otpInput(this,1)" onkeydown="otpKeydown(event,1)">
+              <input class="otp-input" type="text" maxlength="1" inputmode="numeric" id="otp-2" oninput="otpInput(this,2)" onkeydown="otpKeydown(event,2)">
+              <input class="otp-input" type="text" maxlength="1" inputmode="numeric" id="otp-3" oninput="otpInput(this,3)" onkeydown="otpKeydown(event,3)">
+              <input class="otp-input" type="text" maxlength="1" inputmode="numeric" id="otp-4" oninput="otpInput(this,4)" onkeydown="otpKeydown(event,4)">
+              <input class="otp-input" type="text" maxlength="1" inputmode="numeric" id="otp-5" oninput="otpInput(this,5)" onkeydown="otpKeydown(event,5)">
+            </div>
+            <div class="resend-row">Pas reçu ? <button class="resend-btn" id="resend-btn" onclick="resendCode()" disabled>Renvoyer (<span id="countdown">60</span>s)</button></div>
+            <br>
+            <button class="btn-primary" id="btn-step2" onclick="goToStep3()">Valider le code →</button>
+            <button class="btn-ghost" onclick="goToScreen(1)">← Modifier mon numéro</button>
+          </div>
+
+          <!-- ÉTAPE 3 -->
+          <div class="screen" id="screen-3">
+            <div class="step-header">
+              <div class="step-eyebrow">Étape 3 sur 3 — Votre boutique</div>
+              <div class="step-title">Donnez une identité à votre boutique</div>
+              <div class="step-desc">Tout est modifiable depuis votre tableau de bord.</div>
+            </div>
+            <div class="shop-preview">
+              <div class="shop-avatar" id="preview-avatar">?</div>
+              <div class="shop-preview-info">
+                <strong id="preview-name">Nom de votre boutique</strong>
+                <span id="preview-slug">novahub.com/boutique/...</span>
+              </div>
+              <div class="preview-badge">Nouveau</div>
+            </div>
+            <div class="form-group"><label>Nom de votre boutique *</label><input type="text" id="shop-name" placeholder="Ex: TechShop Douala" maxlength="60" oninput="updatePreview()"></div>
+            <div class="form-group">
+              <label>URL de votre boutique *</label>
+              <div class="slug-wrap">
+                <span class="slug-prefix">novahub.com/</span>
+                <input type="text" id="shop-slug" placeholder="techshop-douala" maxlength="40" oninput="updateSlugInput()">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Catégorie *</label>
+                <select id="shop-category">
+                  <option value="">Choisir...</option>
+                  <option>Électronique</option>
+                  <option>Mode & Vêtements</option>
+                  <option>Maison & Déco</option>
+                  <option>Agriculture</option>
+                  <option>Beauté & Santé</option>
+                  <option>Alimentation</option>
+                  <option>Sport & Loisirs</option>
+                  <option>Auto & Moto</option>
+                  <option>Autres</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Pays *</label>
+                <select id="shop-country">
+                  <option value="">Choisir...</option>
+                  <option selected>Cameroun</option>
+                  <option>Côte d'Ivoire</option>
+                  <option>Sénégal</option>
+                  <option>Nigeria</option>
+                  <option>Mali</option>
+                  <option>Burkina Faso</option>
+                  <option>Togo</option>
+                  <option>Bénin</option>
+                  <option>Autre</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Description <span style="text-transform:none;letter-spacing:0;font-weight:500;color:#bbb">(optionnel)</span></label>
+              <textarea id="shop-desc" placeholder="Décrivez votre boutique en quelques mots..."></textarea>
+            </div>
+            <div class="form-group">
+              <label>Couleur de votre boutique</label>
+              <div class="color-picker-row">
+                <div class="color-swatch selected" style="background:#FF704F" data-color="#FF704F" onclick="selectColor(this)"></div>
+                <div class="color-swatch" style="background:#8B5CF6" data-color="#8B5CF6" onclick="selectColor(this)"></div>
+                <div class="color-swatch" style="background:#F97316" data-color="#F97316" onclick="selectColor(this)"></div>
+                <div class="color-swatch" style="background:#10B981" data-color="#10B981" onclick="selectColor(this)"></div>
+                <div class="color-swatch" style="background:#3B82F6" data-color="#3B82F6" onclick="selectColor(this)"></div>
+                <div class="color-swatch" style="background:#FDB913" data-color="#FDB913" onclick="selectColor(this)"></div>
+                <div class="color-swatch" style="background:#EF4444" data-color="#EF4444" onclick="selectColor(this)"></div>
+                <div class="color-swatch" style="background:#1a2a4a" data-color="#1a2a4a" onclick="selectColor(this)"></div>
+              </div>
+            </div>
+            <button class="btn-primary" id="btn-step3" onclick="createAccount()">🚀 Créer ma boutique NovaHub</button>
+            <div class="edit-later">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+              Tout est modifiable plus tard depuis votre tableau de bord
+            </div>
+          </div>
+
+          <!-- SUCCÈS -->
+          <div class="screen" id="screen-success">
+            <div class="success-screen">
+              <div class="success-icon">🎉</div>
+              <div class="success-title">Votre boutique est prête !</div>
+              <div class="success-sub">Bienvenue sur NovaHub. Votre boutique <strong id="success-shop-name"></strong> a été créée.<br><br>Redirection dans quelques secondes...</div>
+              <button class="btn-primary" onclick="window.location.href='dashbord.html'">Accéder à mon tableau de bord →</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- LOGIN VIEW -->
+      <div id="login-view">
+        <div class="form-card">
+          <div class="step-header">
+            <div class="step-eyebrow">Connexion</div>
+            <div class="step-title">Bon retour sur NovaHub</div>
+            <div class="step-desc">Accédez à votre boutique et votre tableau de bord.</div>
+          </div>
+          <div class="login-toggle">
+            <button class="login-toggle-btn active" id="toggle-email" onclick="setLoginMode('email')">📧 Email</button>
+            <button class="login-toggle-btn" id="toggle-phone" onclick="setLoginMode('phone')">📱 Téléphone</button>
+          </div>
+          <div class="form-group"><label id="login-id-label">Adresse e-mail *</label><input type="email" id="login-identifier" placeholder="votre@email.com" maxlength="100" autocomplete="email"></div>
+          <div class="form-group">
+            <label>Mot de passe *</label>
+            <div class="input-wrap">
+              <input type="password" id="login-password" placeholder="Votre mot de passe" maxlength="100" autocomplete="current-password">
+              <button type="button" class="input-btn" onclick="togglePwd('login-password', this)">Voir</button>
+            </div>
+          </div>
+          <div class="forgot-link"><a href="#">Mot de passe oublié ?</a></div>
+          <button class="btn-primary" id="login-btn" onclick="handleLogin()">Se connecter →</button>
+          <div class="divider">ou</div>
+          <div class="form-footer">Pas encore de compte ? <a onclick="showRegister(); return false;" href="#">Créer ma boutique gratuitement</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API = '/api';
+    let currentStep = 1;
+    let loginMode = 'email';
+    let shopColor = '#FF704F';
+    let countdownTimer = null;
+
+    // Stockage temporaire des données étape 1
+    let step1Data = {};
+
+    function showLogin() { document.getElementById('register-view').style.display = 'none'; document.getElementById('login-view').style.display = 'block'; }
+    function showRegister() { document.getElementById('login-view').style.display = 'none'; document.getElementById('register-view').style.display = 'block'; }
+
+    function goToScreen(n) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById('screen-' + n);
+      if (target) target.classList.add('active');
+      currentStep = n;
+      updateIndicator(n);
+      updateLeftPanel(n);
+      document.querySelector('.right-panel').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateIndicator(n) {
+      const stepNum = parseInt(n) || 0;
+      for (let i = 1; i <= 3; i++) {
+        const dot = document.getElementById('sdot-' + i);
+        if (!dot) continue;
+        dot.classList.remove('done', 'active', 'pending');
+        if (i < stepNum) { dot.classList.add('done'); dot.innerHTML = '✓'; }
+        else if (i === stepNum) { dot.classList.add('active'); dot.textContent = i; }
+        else { dot.classList.add('pending'); dot.textContent = i; }
+      }
+      for (let i = 1; i <= 2; i++) {
+        const line = document.getElementById('sline-' + i);
+        if (line) line.classList.toggle('done', i < stepNum);
+      }
+    }
+
+    function updateLeftPanel(n) {
+      [1,2,3].forEach(i => {
+        const el = document.getElementById('left-' + i);
+        if (el) el.style.display = (i === parseInt(n)) ? 'block' : 'none';
+      });
+    }
+
+    function goToStep2() {
+      const fn = document.getElementById('reg-firstName').value.trim();
+      const ln = document.getElementById('reg-lastName').value.trim();
+      const em = document.getElementById('reg-email').value.trim();
+      const ph = document.getElementById('reg-phone').value.trim();
+      const pw = document.getElementById('reg-password').value;
+      const cp = document.getElementById('reg-confirmPassword').value;
+      const ok = document.getElementById('reg-terms').checked;
+
+      if (!fn) return showToast('Entrez votre prénom', 'error');
+      if (!ln) return showToast('Entrez votre nom', 'error');
+      if (!em || !em.includes('@')) return showToast('Entrez un email valide', 'error');
+      if (ph.replace(/\s/g,'').length < 8) return showToast('Numéro invalide (min 8 chiffres)', 'error');
+      if (pw.length < 8) return showToast('Mot de passe trop court (min 8 caractères)', 'error');
+      if (!/[a-zA-Z]/.test(pw)) return showToast('Le mot de passe doit contenir une lettre', 'error');
+      if (!/[0-9]/.test(pw)) return showToast('Le mot de passe doit contenir un chiffre', 'error');
+      if (pw !== cp) return showToast('Les mots de passe ne correspondent pas', 'error');
+      if (!ok) return showToast("Acceptez les conditions d'utilisation", 'error');
+
+      // ✅ SAUVEGARDE DES DONNÉES ÉTAPE 1
+      step1Data = { firstName: fn, lastName: ln, email: em, phone: document.getElementById('reg-dialcode').value + ph, password: pw };
+
+      const dial = document.getElementById('reg-dialcode').value;
+      document.getElementById('phone-display').textContent = dial + ' ' + ph;
+      goToScreen(3); // etape OTP retiree : aucun service SMS branche, le code n'etait pas verifie
+    }
+
+    async function sendSMS(fullPhone) {
+      try {
+        await fetch(`${API}/auth/send-otp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: fullPhone }) });
+      } catch (e) {
+        console.warn('Mode démo — OTP simulé: 123456');
+      }
+    }
+
+    function otpInput(el, idx) {
+      el.value = el.value.replace(/\D/g, '');
+      el.classList.toggle('filled', !!el.value);
+      if (el.value && idx < 5) document.getElementById('otp-' + (idx + 1)).focus();
+    }
+    function otpKeydown(e, idx) {
+      if (e.key === 'Backspace' && !e.target.value && idx > 0) document.getElementById('otp-' + (idx - 1)).focus();
+    }
+    function getOTP() { return Array.from({length:6}, (_,i) => document.getElementById('otp-'+i).value).join(''); }
+    function clearOTP() { for (let i = 0; i < 6; i++) { const el = document.getElementById('otp-'+i); el.value=''; el.classList.remove('filled'); } }
+
+    function startCountdown() {
+      let secs = 60;
+      const btn = document.getElementById('resend-btn');
+      btn.disabled = true;
+      btn.innerHTML = 'Renvoyer (<span id="countdown">60</span>s)';
+      clearInterval(countdownTimer);
+      countdownTimer = setInterval(() => {
+        secs--;
+        const cd = document.getElementById('countdown');
+        if (cd) cd.textContent = secs;
+        if (secs <= 0) { clearInterval(countdownTimer); btn.disabled = false; btn.textContent = 'Renvoyer le code'; }
+      }, 1000);
+    }
+
+    function resendCode() {
+      clearOTP();
+      document.getElementById('otp-0').focus();
+      startCountdown();
+      sendSMS(step1Data.phone || '');
+      showToast('Code renvoyé !', 'success');
+    }
+
+    function goToStep3() {
+      const code = getOTP();
+      if (code.length < 6) return showToast('Entrez le code complet à 6 chiffres', 'error');
+      clearInterval(countdownTimer);
+      goToScreen(3);
+    }
+
+    function updatePreview() {
+      const name = document.getElementById('shop-name').value;
+      document.getElementById('preview-name').textContent = name || 'Nom de votre boutique';
+      document.getElementById('preview-avatar').textContent = name ? name.charAt(0).toUpperCase() : '?';
+      document.getElementById('preview-avatar').style.background = `linear-gradient(135deg, ${shopColor}, #8B5CF6)`;
+      const slug = toSlug(name);
+      document.getElementById('shop-slug').value = slug;
+      document.getElementById('preview-slug').textContent = 'novahub.com/boutique/' + (slug || '...');
+    }
+    function updateSlugInput() {
+      const slug = document.getElementById('shop-slug').value;
+      document.getElementById('preview-slug').textContent = 'novahub.com/boutique/' + (slug || '...');
+    }
+    function toSlug(str) { return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s-]/g,'').trim().replace(/\s+/g,'-'); }
+    function selectColor(el) {
+      document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+      el.classList.add('selected');
+      shopColor = el.dataset.color;
+      updatePreview();
+    }
+
+    // ✅ FONCTION CORRIGÉE — utilise step1Data sauvegardé à l'étape 1
+    async function createAccount() {
+      const shopName = document.getElementById('shop-name').value.trim();
+      const shopSlug = document.getElementById('shop-slug').value.trim();
+      const category = document.getElementById('shop-category').value;
+      const country  = document.getElementById('shop-country').value;
+
+      if (!shopName) return showToast('Entrez le nom de votre boutique', 'error');
+      if (!shopSlug) return showToast("L'URL de la boutique est requise", 'error');
+      if (!category) return showToast('Sélectionnez une catégorie', 'error');
+      if (!country)  return showToast('Sélectionnez votre pays', 'error');
+
+      setLoading('btn-step3', true);
+
+      const payload = {
+        firstName: step1Data.firstName,
+        lastName:  step1Data.lastName,
+        email:     step1Data.email,
+        phone:     step1Data.phone,
+        password:  step1Data.password,
+        userType:  'seller',
+        shop_name: shopName,
+        shop_slug: shopSlug,
+        category,
+        country,
+        shop_description: document.getElementById('shop-desc').value.trim(),
+        shop_color: shopColor
+      };
+
+      try {
+        const res = await fetch(`${API}/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.success) {
+          localStorage.setItem('novahub_token', data.data.token);
+          localStorage.setItem('novahub_user', JSON.stringify(data.data.user));
+          // Garde uniquement pour l'affichage du nom de boutique sur le dashboard,
+          // ce n'est plus une source de verite pour l'authentification.
+          localStorage.setItem('novahub_demo', JSON.stringify({ shopName, firstName: step1Data.firstName }));
+          showSuccess(shopName);
+        } else {
+          showToast(data.message || 'Erreur lors de la création', 'error');
+          setLoading('btn-step3', false);
+        }
+      } catch (e) {
+        // Backend injoignable : on previent clairement plutot que de creer un faux compte local.
+        showToast('Impossible de contacter le serveur. Vérifiez votre connexion et réessayez.', 'error');
+        setLoading('btn-step3', false);
+      }
+    }
+
+    function showSuccess(shopName) {
+      document.getElementById('success-shop-name').textContent = shopName;
+      goToScreen('success');
+      for (let i = 1; i <= 3; i++) {
+        const dot = document.getElementById('sdot-' + i);
+        if (dot) { dot.classList.remove('done','active','pending'); dot.classList.add('done'); dot.innerHTML = '✓'; }
+      }
+      document.querySelectorAll('.step-line').forEach(l => l.classList.add('done'));
+      setTimeout(() => { window.location.href = 'dashbord.html'; }, 3000);
+    }
+
+    function setLoginMode(mode) {
+      loginMode = mode;
+      const input = document.getElementById('login-identifier');
+      document.getElementById('toggle-email').classList.toggle('active', mode === 'email');
+      document.getElementById('toggle-phone').classList.toggle('active', mode === 'phone');
+      if (mode === 'email') { input.type = 'email'; input.placeholder = 'votre@email.com'; document.getElementById('login-id-label').textContent = 'Adresse e-mail *'; }
+      else { input.type = 'tel'; input.placeholder = '6XX XXX XXX'; document.getElementById('login-id-label').textContent = 'Numéro de téléphone *'; }
+      input.value = '';
+    }
+
+    async function handleLogin() {
+      const id = document.getElementById('login-identifier').value.trim();
+      const pw = document.getElementById('login-password').value;
+      if (!id) return showToast(loginMode === 'email' ? 'Entrez votre email' : 'Entrez votre numéro', 'error');
+      if (!pw) return showToast('Entrez votre mot de passe', 'error');
+      setLoading('login-btn', true);
+      const body = loginMode === 'email' ? { email: id, password: pw } : { phone: id, password: pw };
+      try {
+        const res = await fetch(`${API}/auth/login`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.success) {
+          localStorage.setItem('novahub_token', data.data.token);
+          localStorage.setItem('novahub_user', JSON.stringify(data.data.user));
+          showToast('Connexion réussie !', 'success');
+          setTimeout(() => { window.location.href = 'dashbord.html'; }, 1500);
+        } else { showToast(data.message || 'Identifiants incorrects', 'error'); setLoading('login-btn', false); }
+      } catch(e) {
+        showToast('Impossible de contacter le serveur. Vérifiez votre connexion et réessayez.', 'error');
+        setLoading('login-btn', false);
+      }
+    }
+
+    function togglePwd(id, btn) {
+      const el = document.getElementById(id);
+      el.type = el.type === 'password' ? 'text' : 'password';
+      btn.textContent = el.type === 'password' ? 'Voir' : 'Cacher';
+    }
+
+    document.getElementById('reg-password').addEventListener('input', function() {
+      const v = this.value;
+      document.getElementById('req1').classList.toggle('done', v.length >= 8);
+      document.getElementById('req2').classList.toggle('done', /[a-zA-Z]/.test(v));
+      document.getElementById('req3').classList.toggle('done', /[0-9]/.test(v));
+    });
+
+    let toastTimer;
+    function showToast(msg, type = '') {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.className = 'toast active ' + type;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.className = 'toast', 3000);
+    }
+
+    function setLoading(id, loading) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.disabled = loading;
+      if (loading) { btn.dataset.orig = btn.innerHTML; btn.innerHTML = '<span class="spinner"></span>Chargement...'; }
+      else { btn.innerHTML = btn.dataset.orig || btn.innerHTML; }
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      if (document.getElementById('login-view').style.display !== 'none') return handleLogin();
+      if (currentStep === 1) goToStep2();
+      else if (currentStep === 2) goToStep3();
+      else if (currentStep === 3) createAccount();
+    });
+  </script>
+</body>
+</html>

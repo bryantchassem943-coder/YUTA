@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paiement - LAMELLO</title>
+<style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:24px;color:#1a1a2e}a{color:#FF704F;font-weight:700}</style></head>
+<body><div><h1 id="t">Vérification du paiement…</h1><p id="m">Merci de patienter quelques secondes.</p><p><a href="/index.html">Retour à l'accueil</a></p></div>
+<script>
+// Le statut vient du serveur (webhook Moneroo) : on interroge la commande, rien n'est simulé.
+(async function(){
+  const id = new URLSearchParams(location.search).get('order'), token = localStorage.getItem('novahub_token');
+  const t = document.getElementById('t'), m = document.getElementById('m');
+  if (!id || !token) { t.textContent = 'Connectez-vous pour voir votre commande'; m.textContent = ''; return; }
+  for (let i = 0; i < 12; i++) {
+    try {
+      const r = await fetch('/api/orders/' + encodeURIComponent(id), { headers: { Authorization: 'Bearer ' + token } });
+      const d = await r.json(), st = d.data && d.data.order && d.data.order.payment_status;
+      if (st === 'paid') { t.textContent = 'Paiement confirmé'; m.textContent = 'Votre commande est enregistrée. Le vendeur a été prévenu.'; return; }
+      if (st === 'failed') { t.textContent = 'Paiement échoué'; m.textContent = 'Aucun montant n\'a été validé. Vous pouvez réessayer depuis le panier.'; return; }
+    } catch (e) {}
+    await new Promise(r => setTimeout(r, 3000));
+  }
+  t.textContent = 'Paiement en attente'; m.textContent = 'Nous n\'avons pas encore reçu la confirmation de l\'opérateur. Revenez dans quelques minutes.';
+})();
+</script></body></html>

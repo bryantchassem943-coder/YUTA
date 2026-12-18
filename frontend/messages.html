@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Messages - NovaHub</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body { padding-bottom: 0; }
+    .msg-layout { display: flex; height: calc(100vh - 64px); overflow: hidden; }
+    .conv-list { width: 340px; border-right: 1px solid var(--border); overflow-y: auto; flex-shrink: 0; background: #fff; }
+    .conv-header { padding: 20px 16px 12px; font-size: 18px; font-weight: 800; border-bottom: 1px solid var(--border); }
+    .conv-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; border-bottom: 1px solid var(--border); transition: background 0.15s; }
+    .conv-item:hover { background: var(--bg); }
+    .conv-item.active { background: #fff0f6; }
+    .conv-avatar { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, var(--pink), var(--violet)); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; font-weight: 800; flex-shrink: 0; }
+    .conv-info { flex: 1; min-width: 0; }
+    .conv-name { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+    .conv-last { font-size: 12px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .conv-time { font-size: 11px; color: var(--soft); flex-shrink: 0; }
+    .conv-unread { width: 8px; height: 8px; border-radius: 50%; background: var(--pink); flex-shrink: 0; }
+    .chat-area { flex: 1; display: flex; flex-direction: column; background: #f7f8fa; }
+    .chat-top-bar { padding: 14px 20px; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+    .chat-top-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--pink), var(--violet)); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 15px; font-weight: 800; }
+    .chat-top-name { font-size: 15px; font-weight: 800; }
+    .chat-top-status { font-size: 11px; color: #06d6a0; }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 10px; position: relative; }
+    .msg-bubble { max-width: 70%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.5; word-break: break-word; }
+    .msg-bubble.sent { background: linear-gradient(135deg, var(--pink), var(--violet)); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .msg-bubble.received { background: #fff; color: var(--dark); align-self: flex-start; border-bottom-left-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .msg-time { font-size: 10px; opacity: 0.7; margin-top: 4px; text-align: right; }
+    .chat-input-bar { padding: 12px 16px; background: #fff; border-top: 1px solid var(--border); display: flex; gap: 10px; align-items: center; }
+    .chat-input { flex: 1; padding: 11px 16px; border-radius: 24px; border: 1.5px solid var(--border); font-family: inherit; font-size: 14px; outline: none; transition: border 0.2s; }
+    .chat-input:focus { border-color: var(--pink); }
+    .chat-send-btn { width: 42px; height: 42px; border-radius: 50%; border: none; background: linear-gradient(135deg, var(--pink), var(--violet)); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .chat-voice-btn { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--border); background: #fff; color: var(--dark); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.2s, border-color 0.2s, color 0.2s; }
+    .chat-voice-btn.recording { background: var(--pink); border-color: var(--pink); color: #fff; }
+    .msg-bubble audio { height: 32px; max-width: 220px; display: block; }
+    .msg-photo { max-width: 220px; max-height: 280px; border-radius: 12px; display: block; cursor: zoom-in; object-fit: cover; }
+    .chat-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--soft); gap: 12px; }
+    .no-conv { padding: 40px 20px; text-align: center; color: var(--soft); }
+    .back-btn { display: none; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--border); background: #fff; cursor: pointer; align-items: center; justify-content: center; }
+    @media (max-width: 767px) {
+      .conv-list { width: 100%; }
+      .chat-area { display: none; position: absolute; top: 64px; left: 0; right: 0; bottom: 0; }
+      .conv-list.hidden { display: none; }
+      .chat-area.visible { display: flex; }
+      .back-btn { display: flex !important; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="mainNavbar">
+    <div class="nav-inner">
+      <a href="index.html" class="logo">
+        <div class="logo-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        </div>
+        <div class="logo-name">Nova<em>Hub</em></div>
+      </a>
+      <div class="nav-desktop-links">
+        <a href="index.html" class="ndlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Accueil</a>
+        <a href="categories.html" class="ndlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Categories</a>
+        <a href="messages.html" class="ndlink active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Messages</a>
+        <a href="cart.html" class="ndlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Panier</a>
+        <a href="profile.html" class="ndlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Compte</a>
+      </div>
+      <div class="search-wrap">
+        <input type="text" placeholder="Rechercher...">
+        <button class="search-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+      </div>
+    </div>
+  </nav>
+
+  <div id="shopBackBar" style="display:none;background:#fff;border-bottom:1px solid var(--border);padding:14px 20px">
+    <button id="shopBackBtn" onclick="returnToShop()" style="background:none;border:none;cursor:pointer;color:var(--pink);font-weight:700;font-size:13px;display:flex;align-items:center;gap:8px;font-family:inherit">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      Retour a la boutique
+    </button>
+  </div>
+
+  <div class="msg-layout">
+    <div class="conv-list" id="convList">
+      <div class="conv-header">Messages</div>
+      <div id="convItems"></div>
+    </div>
+    <div class="chat-area" id="chatArea">
+      <div class="chat-empty" id="chatEmpty">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <p style="font-weight:700;font-size:15px">Selectionnez une conversation</p>
+        <p style="font-size:13px">Ou contactez un vendeur depuis une fiche produit</p>
+      </div>
+      <div id="chatOpen" style="display:none;flex-direction:column;height:100%;overflow:hidden">
+        <div class="chat-top-bar">
+          <button class="back-btn" id="backBtn" onclick="showConvList()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <div class="chat-top-avatar" id="chatTopAvatar">?</div>
+          <div>
+            <div class="chat-top-name" id="chatTopName">...</div>
+            <div class="chat-top-status">En ligne</div>
+          </div>
+        </div>
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-input-bar">
+          <button class="chat-voice-btn" id="msg-photo-btn" onclick="document.getElementById('msg-photo-input').click()" title="Envoyer une photo">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </button>
+          <input type="file" id="msg-photo-input" accept="image/*" style="display:none" onchange="handlePhotoSelected(event)">
+          <button class="chat-voice-btn" id="msg-voice-btn" onclick="toggleVoice()" title="Message vocal">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+          <input type="text" class="chat-input" id="msgInput" placeholder="Ecrire un message..." onkeydown="if(event.key==='Enter') sendMessage()">
+          <button class="chat-send-btn" onclick="sendMessage()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/js/safe.js"></script>
+<script src="js/app.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    let currentUserId = null;
+    let currentConvId = null;
+    let socket = null;
+    let voiceRecorder = null;
+    let voiceChunks = [];
+    let isRecordingVoice = false;
+    let voiceStream = null;
+
+    function renderMsgContent(content) {
+      return lkRenderMedia(content, 'openImageViewer', '', '', 'msg-photo');
+    }
+
+    function openImageViewer(src) {
+      let viewer = document.getElementById('imgViewerOverlay');
+      if (!viewer) {
+        viewer = document.createElement('div');
+        viewer.id = 'imgViewerOverlay';
+        viewer.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out';
+        viewer.onclick = () => viewer.remove();
+        document.body.appendChild(viewer);
+      }
+      viewer.innerHTML = `<img src="${src}" style="max-width:100%;max-height:100%;border-radius:8px;object-fit:contain">`;
+    }
+
+    async function initMessages() {
+      const userData = JSON.parse(localStorage.getItem('novahub_user') || 'null');
+      const token = localStorage.getItem('novahub_token');
+      if (!userData || !token) {
+        document.getElementById('convItems').innerHTML = `
+          <div style="padding:40px 20px;text-align:center">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 14px;display:block;opacity:0.4"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <p style="font-weight:700;margin-bottom:12px">Connectez-vous pour voir vos messages</p>
+            <a href="profile.html" style="display:inline-block;padding:10px 24px;background:linear-gradient(135deg,var(--pink),var(--violet));color:#fff;border-radius:12px;font-weight:700;font-size:13px;text-decoration:none">Se connecter</a>
+          </div>`;
+        return;
+      }
+      currentUserId = userData.id;
+      await loadConversations(token);
+      initSocket(token);
+    }
+
+    async function loadConversations(token) {
+      try {
+        const res = await fetch(API + '/messages/conversations', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        const container = document.getElementById('convItems');
+        if (!data.success || !data.data || data.data.length === 0) {
+          container.innerHTML = `<div class="no-conv">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 10px;display:block;opacity:0.4"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <p style="font-weight:600">Aucune conversation</p>
+            <p style="font-size:12px;margin-top:6px;opacity:0.7">Contactez un vendeur depuis une fiche produit</p>
+          </div>`;
+          return;
+        }
+        container.innerHTML = data.data.map(c => `
+          <div class="conv-item" onclick="openConv(${c.other_user}, '${c.first_name} ${c.last_name || ''}')" id="conv-${c.other_user}">
+            <div class="conv-avatar">${c.first_name.charAt(0).toUpperCase()}</div>
+            <div class="conv-info">
+              <div class="conv-name">${c.first_name} ${c.last_name || ''}</div>
+              <div class="conv-last">${c.last_message || ''}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+              <span class="conv-time">${formatTime(c.last_time)}</span>
+              ${!c.is_read ? '<div class="conv-unread"></div>' : ''}
+            </div>
+          </div>`).join('');
+      } catch(e) { console.error('loadConversations:', e); }
+    }
+
+    async function openConv(otherId, otherName) {
+      const token = localStorage.getItem('novahub_token');
+      currentConvId = otherId;
+      otherName = otherName.trim();
+      document.querySelectorAll('.conv-item').forEach(el => el.classList.remove('active'));
+      const convEl = document.getElementById('conv-' + otherId);
+      if (convEl) convEl.classList.add('active');
+      document.getElementById('chatTopName').textContent = otherName;
+      document.getElementById('chatTopAvatar').textContent = otherName.charAt(0).toUpperCase();
+      document.getElementById('chatEmpty').style.display = 'none';
+      const chatOpen = document.getElementById('chatOpen');
+      chatOpen.style.display = 'flex';
+      // Mobile
+      document.getElementById('convList').classList.add('hidden');
+      document.getElementById('chatArea').classList.add('visible');
+      try {
+        const res = await fetch(API + '/messages/' + otherId, {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        renderMessages(data.data || []);
+      } catch(e) { console.error('openConv:', e); }
+    }
+
+    function renderMessages(msgs) {
+      const container = document.getElementById('chatMessages');
+      if (!msgs || msgs.length === 0) {
+        container.innerHTML = '<div style="text-align:center;color:var(--soft);font-size:13px;margin-top:40px">Commencez la conversation !</div>';
+        return;
+      }
+      container.innerHTML = msgs.map(m => {
+        const isSent = String(m.sender_id) === String(currentUserId);
+        const isTextMsg = m.content && !m.content.startsWith('data:audio') && !m.content.startsWith('data:image');
+        const canManage = isSent && !m.deleted_at && isTextMsg;
+        const bodyHtml = m.deleted_at
+          ? `<span style="font-style:italic;color:var(--soft)">Message supprimé</span>`
+          : renderMsgContent(m.content) + (m.edited_at ? '<span style="font-size:10px;color:var(--soft);margin-left:4px">(modifié)</span>' : '');
+        return `<div style="display:flex;flex-direction:column;align-items:${isSent ? 'flex-end' : 'flex-start'}" data-msg-id="${m.id}">
+          <div class="msg-bubble ${isSent ? 'sent' : 'received'}" ${canManage ? `oncontextmenu="event.preventDefault(); showMsgMenu(${m.id})" ondblclick="showMsgMenu(${m.id})"` : ''}>
+            ${bodyHtml}
+            <div class="msg-time">${formatTime(m.created_at)}${canManage ? ` · <span style="text-decoration:underline;cursor:pointer" onclick="showMsgMenu(${m.id})">options</span>` : ''}</div>
+          </div>
+        </div>`;
+      }).join('');
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function showMsgMenu(messageId) {
+      let menu = document.getElementById('msgActionMenu');
+      if (menu) menu.remove();
+      menu = document.createElement('div');
+      menu.id = 'msgActionMenu';
+      menu.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:9999;display:flex;align-items:center;justify-content:center';
+      menu.onclick = (e) => { if (e.target === menu) menu.remove(); };
+      menu.innerHTML = `
+        <div style="background:#fff;border-radius:14px;padding:8px;width:240px">
+          <button style="width:100%;padding:12px;border:none;background:none;text-align:left;font-family:inherit;font-size:14px;cursor:pointer;border-radius:8px" onclick="startEditMsg(${messageId})">Modifier</button>
+          <button style="width:100%;padding:12px;border:none;background:none;text-align:left;font-family:inherit;font-size:14px;cursor:pointer;border-radius:8px;color:var(--red,#EF4444)" onclick="deleteMsg(${messageId})">Supprimer</button>
+          <button style="width:100%;padding:12px;border:none;background:none;text-align:left;font-family:inherit;font-size:14px;cursor:pointer;border-radius:8px;color:var(--soft)" onclick="document.getElementById('msgActionMenu').remove()">Annuler</button>
+        </div>`;
+      document.body.appendChild(menu);
+    }
+
+    function startEditMsg(messageId) {
+      document.getElementById('msgActionMenu')?.remove();
+      const bubble = document.querySelector(`[data-msg-id="${messageId}"] .msg-bubble`);
+      const currentText = bubble ? bubble.childNodes[0].textContent.trim() : '';
+      const newText = prompt('Modifier le message :', currentText);
+      if (newText === null || !newText.trim() || newText.trim() === currentText) return;
+      editMsg(messageId, newText.trim());
+    }
+
+    async function editMsg(messageId, newContent) {
+      const token = localStorage.getItem('novahub_token');
+      try {
+        const res = await fetch(API + '/messages/' + messageId, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ content: newContent })
+        });
+        const data = await res.json();
+        if (data.success) reloadCurrentConversation();
+        else showToast(data.message || 'Erreur lors de la modification');
+      } catch (e) { showToast('Erreur de connexion au serveur'); }
+    }
+
+    async function deleteMsg(messageId) {
+      document.getElementById('msgActionMenu')?.remove();
+      if (!confirm('Supprimer ce message ? Cette action est irréversible.')) return;
+      const token = localStorage.getItem('novahub_token');
+      try {
+        const res = await fetch(API + '/messages/' + messageId, {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        if (data.success) reloadCurrentConversation();
+        else showToast(data.message || 'Erreur lors de la suppression');
+      } catch (e) { showToast('Erreur de connexion au serveur'); }
+    }
+
+    async function reloadCurrentConversation() {
+      if (!currentConvId) return;
+      const token = localStorage.getItem('novahub_token');
+      try {
+        const res = await fetch(API + '/messages/' + currentConvId, {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        renderMessages(data.data || []);
+      } catch (e) { /* silencieux, l'utilisateur peut rouvrir la conversation manuellement */ }
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('msgInput');
+      const content = input.value.trim();
+      if (!content || !currentConvId) return;
+      const token = localStorage.getItem('novahub_token');
+      input.value = '';
+      // Afficher immédiatement côté envoyeur
+      const container = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end';
+      div.innerHTML = `<div class="msg-bubble sent">${escLk(content)}<div class="msg-time">maintenant</div></div>`;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+      try {
+        const res = await fetch(API + '/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ receiver_id: currentConvId, content })
+        });
+        const data = await res.json();
+        // Notifier via socket
+        if (socket && data.success) {
+          socket.emit('message', { sender_id: currentUserId, recipientId: currentConvId, content });
+        }
+      } catch(e) { showToast('Erreur envoi message'); }
+    }
+
+    async function sendAudioMessage(base64) {
+      if (!currentConvId) return;
+      const token = localStorage.getItem('novahub_token');
+      const container = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end';
+      div.innerHTML = `<div class="msg-bubble sent">${renderMsgContent(base64)}<div class="msg-time">maintenant</div></div>`;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+      try {
+        const res = await fetch(API + '/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ receiver_id: currentConvId, content: base64 })
+        });
+        const data = await res.json();
+        if (socket && data.success) {
+          socket.emit('message', { sender_id: currentUserId, recipientId: currentConvId, content: base64 });
+        }
+      } catch(e) { showToast('Erreur envoi message vocal'); }
+    }
+
+    // Redimensionne et compresse une photo avant envoi (les photos de telephone
+    // font souvent plusieurs Mo, trop lourd pour passer en base64 dans la colonne content).
+    function compressImage(file, maxDim = 1280, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > height && width > maxDim) { height = Math.round(height * maxDim / width); width = maxDim; }
+            else if (height > maxDim) { width = Math.round(width * maxDim / height); height = maxDim; }
+            const canvas = document.createElement('canvas');
+            canvas.width = width; canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoSelected(event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      if (!currentConvId) { showToast('Selectionnez une conversation'); return; }
+      if (!file.type.startsWith('image/')) { showToast('Fichier non valide, choisissez une image'); return; }
+
+      try {
+        const base64 = await compressImage(file);
+        await sendImageMessage(base64);
+      } catch (e) {
+        showToast('Erreur lors du traitement de la photo');
+      }
+    }
+
+    async function sendImageMessage(base64) {
+      if (!currentConvId) return;
+      const token = localStorage.getItem('novahub_token');
+      const container = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end';
+      div.innerHTML = `<div class="msg-bubble sent">${renderMsgContent(base64)}<div class="msg-time">maintenant</div></div>`;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+      try {
+        const res = await fetch(API + '/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ receiver_id: currentConvId, content: base64 })
+        });
+        const data = await res.json();
+        if (socket && data.success) {
+          socket.emit('message', { sender_id: currentUserId, recipientId: currentConvId, content: base64 });
+        }
+      } catch(e) { showToast('Erreur envoi de la photo'); }
+    }
+
+    async function toggleVoice() {
+      const btn = document.getElementById('msg-voice-btn');
+      if (!currentConvId) { showToast('Selectionnez une conversation'); return; }
+      if (!isRecordingVoice) {
+        try {
+          voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          voiceRecorder = new MediaRecorder(voiceStream);
+          voiceChunks = [];
+          voiceRecorder.ondataavailable = e => { if (e.data.size > 0) voiceChunks.push(e.data); };
+          voiceRecorder.onstop = () => {
+            const blob = new Blob(voiceChunks, { type: 'audio/webm' });
+            const reader = new FileReader();
+            reader.onloadend = () => { sendAudioMessage(reader.result); };
+            reader.readAsDataURL(blob);
+            voiceStream.getTracks().forEach(t => t.stop());
+          };
+          voiceRecorder.start();
+          isRecordingVoice = true;
+          btn.classList.add('recording');
+          btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+        } catch(e) { showToast('Microphone non autorise'); }
+      } else {
+        voiceRecorder.stop();
+        isRecordingVoice = false;
+        btn.classList.remove('recording');
+        btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
+      }
+    }
+
+    function initSocket(token) {
+      if (typeof io === 'undefined') return;
+      socket = lkSocket();
+      socket.emit('join', currentUserId);
+      socket.on('message', function(data) {
+        if (data.sender_id === currentConvId) {
+          const container = document.getElementById('chatMessages');
+          const div = document.createElement('div');
+          div.style.cssText = 'display:flex;flex-direction:column;align-items:flex-start';
+          div.innerHTML = `<div class="msg-bubble received">${renderMsgContent(data.content)}<div class="msg-time">maintenant</div></div>`;
+          container.appendChild(div);
+          container.scrollTop = container.scrollHeight;
+        }
+      });
+      socket.on('message-edited', function(data) {
+        if (data.sender_id === currentConvId) reloadCurrentConversation();
+      });
+      socket.on('message-deleted', function(data) {
+        if (data.sender_id === currentConvId) reloadCurrentConversation();
+      });
+    }
+
+    function showConvList() {
+      document.getElementById('convList').classList.remove('hidden');
+      document.getElementById('chatArea').classList.remove('visible');
+    }
+
+    function formatTime(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr);
+      const now = new Date();
+      const diff = now - d;
+      if (diff < 60000) return 'maintenant';
+      if (diff < 3600000) return Math.floor(diff / 60000) + 'min';
+      if (diff < 86400000) return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+      return d.getDate() + '/' + (d.getMonth() + 1);
+    }
+
+    document.addEventListener('DOMContentLoaded', async function() {
+      await initMessages();
+      const params = new URLSearchParams(window.location.search);
+      const sellerId = params.get('seller');
+      const sellerName = params.get('sellerName');
+      if (sellerId && sellerName) { openConv(parseInt(sellerId), decodeURIComponent(sellerName)); }
+
+      // Si on arrive depuis le lien d'une boutique personnalisee, on reprend sa couleur
+      // (n'affecte personne d'autre : retire les parametres, l'effet est local a cette page)
+      const themeColor = params.get('themeColor');
+      const themeColor2 = params.get('themeColor2');
+      if (themeColor) document.documentElement.style.setProperty('--pink', themeColor);
+      if (themeColor2) document.documentElement.style.setProperty('--violet', themeColor2);
+
+      // Masque la navigation NovaHub et propose un retour vers la boutique d'origine
+      const shopSlug = params.get('shopSlug');
+      if (shopSlug) {
+        document.getElementById('mainNavbar').style.display = 'none';
+        const backBar = document.getElementById('shopBackBar');
+        backBar.style.display = 'block';
+        window.shopReturnSlug = shopSlug;
+      }
+    });
+
+    function returnToShop() {
+      if (window.shopReturnSlug) location.href = 'boutique.html?slug=' + encodeURIComponent(window.shopReturnSlug);
+    }
+  </script>
+</body>
+</html>

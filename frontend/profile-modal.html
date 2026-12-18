@@ -1,0 +1,63 @@
+<!-- PROFILE MODAL -->
+<div class="modal" id="profileModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+
+    <!-- GUEST VIEW -->
+    <div id="guestProfile">
+      <div class="modal-head">
+        <h2 style="font-size:18px; font-weight:800;">Mon Compte</h2>
+        <button class="close-btn" onclick="closeModal('profileModal')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="mtabs">
+        <button class="mtab active" onclick="switchMTab('login',this)">Connexion</button>
+        <button class="mtab" onclick="switchMTab('register',this)">Inscription</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="loginPane" class="tab-pane active">
+        <div class="form-group"><label>Email ou téléphone</label><input type="text" id="loginEmail" placeholder="jean@email.com"></div>
+        <div class="form-group"><label>Mot de passe</label><input type="password" id="loginPwd" placeholder="••••••••"></div>
+        <button class="btn-primary" onclick="handleLogin()">Se connecter</button>
+      </div>
+
+      <!-- REGISTER -->
+      <div id="registerPane" class="tab-pane">
+        <div class="form-group"><label>Prénom</label><input type="text" id="regFirst" placeholder="Jean-Paul"></div>
+        <div class="form-group"><label>Email</label><input type="email" id="regEmail" placeholder="jean@email.com"></div>
+        <div class="form-group"><label>Mot de passe</label><input type="password" id="regPwd" placeholder="••••••••"></div>
+        <button class="btn-primary" onclick="handleRegister()">Créer mon compte</button>
+      </div>
+    </div>
+
+    <!-- LOGGED VIEW -->
+    <div id="loggedProfile" style="display:none">
+      <div class="modal-head">
+        <div class="profile-header">
+          <div class="profile-avatar" id="avatarLetter">J</div>
+          <div>
+            <div style="font-size:16px; font-weight:800;" id="profileName">Bonjour !</div>
+            <div style="font-size:11px; color:var(--soft);" id="profileEmail"></div>
+          </div>
+        </div>
+        <button class="close-btn" onclick="closeModal('profileModal')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="profile-menu">
+        <a href="#" class="pmenu-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+          <div><strong>Mes commandes</strong><span>Suivre mes achats</span></div>
+        </a>
+        <a href="#" class="pmenu-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <div><strong>Messages</strong><span>Discussions avec vendeurs</span></div>
+        </a>
+        <button class="logout-btn" style="width:100%; padding:12px; border-radius:10px; border:1px solid var(--red); color:var(--red); background:none; font-weight:700; cursor:pointer; margin-top:10px;" onclick="handleLogout()">Se déconnecter</button>
+      </div>
+    </div>
+  </div>
+</div>
