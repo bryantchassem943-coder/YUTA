@@ -7,43 +7,43 @@
 
   const css = `
     #nova-fab{position:fixed;bottom:22px;right:22px;width:58px;height:58px;border-radius:50%;
-      background:linear-gradient(135deg,#FF704F,#8B5CF6);border:none;cursor:pointer;z-index:9998;
-      box-shadow:0 8px 24px rgba(139,92,246,0.4);display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(135deg,#8b3dff,#5a2be0);border:none;cursor:pointer;z-index:9998;
+      box-shadow:0 8px 24px rgba(139,61,255,0.45);display:flex;align-items:center;justify-content:center;
       transition:transform 0.2s;}
     #nova-fab:hover{transform:scale(1.08);}
     #nova-fab svg{width:26px;height:26px;color:#fff;}
     #nova-panel{position:fixed;bottom:92px;right:22px;width:360px;max-width:92vw;height:520px;max-height:75vh;
-      background:#fff;border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,0.22);z-index:9999;
+      background:#12121c;border:1px solid #26233a;border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,0.22);z-index:9999;
       display:none;flex-direction:column;overflow:hidden;font-family:'Inter',system-ui,sans-serif;}
     #nova-panel.open{display:flex;}
-    #nova-head{background:linear-gradient(135deg,#FF704F,#8B5CF6);padding:16px 18px;color:#fff;
+    #nova-head{background:linear-gradient(135deg,#8b3dff,#5a2be0);padding:16px 18px;color:#fff;
       display:flex;align-items:center;gap:10px;flex-shrink:0;}
     #nova-head .nova-avatar{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.25);
       display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex-shrink:0;}
     #nova-head .nova-title{font-weight:800;font-size:14px;}
     #nova-head .nova-sub{font-size:11px;opacity:0.85;}
     #nova-close{margin-left:auto;background:none;border:none;color:#fff;cursor:pointer;padding:4px;opacity:0.85;}
-    #nova-msgs{flex:1;overflow-y:auto;padding:16px;background:#F8F9FC;display:flex;flex-direction:column;gap:10px;}
+    #nova-msgs{flex:1;overflow-y:auto;padding:16px;background:#08080f;display:flex;flex-direction:column;gap:10px;}
     .nova-bubble{max-width:82%;padding:10px 14px;border-radius:14px;font-size:13.5px;line-height:1.5;word-break:break-word;}
-    .nova-bubble.bot{background:#fff;color:#1a1a2e;align-self:flex-start;box-shadow:0 1px 4px rgba(0,0,0,0.06);border-bottom-left-radius:4px;}
-    .nova-bubble.user{background:linear-gradient(135deg,#FF704F,#8B5CF6);color:#fff;align-self:flex-end;border-bottom-right-radius:4px;}
-    .nova-typing{align-self:flex-start;background:#fff;padding:10px 14px;border-radius:14px;border-bottom-left-radius:4px;
+    .nova-bubble.bot{background:#1b1b2a;color:#f4f1ff;align-self:flex-start;box-shadow:0 1px 4px rgba(0,0,0,0.06);border-bottom-left-radius:4px;}
+    .nova-bubble.user{background:linear-gradient(135deg,#8b3dff,#5a2be0);color:#fff;align-self:flex-end;border-bottom-right-radius:4px;}
+    .nova-typing{align-self:flex-start;background:#1b1b2a;padding:10px 14px;border-radius:14px;border-bottom-left-radius:4px;
       box-shadow:0 1px 4px rgba(0,0,0,0.06);display:flex;gap:4px;}
     .nova-typing span{width:6px;height:6px;border-radius:50%;background:#999;animation:nova-bounce 1.2s infinite ease-in-out;}
     .nova-typing span:nth-child(2){animation-delay:0.15s;} .nova-typing span:nth-child(3){animation-delay:0.3s;}
     @keyframes nova-bounce{0%,80%,100%{transform:translateY(0);opacity:0.5;}40%{transform:translateY(-4px);opacity:1;}}
     .nova-products{display:flex;gap:10px;overflow-x:auto;padding:2px 0 6px;align-self:flex-start;max-width:100%;}
-    .nova-pcard{flex-shrink:0;width:130px;background:#fff;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,0.08);
-      cursor:pointer;overflow:hidden;border:1px solid #eee;}
-    .nova-pcard img{width:100%;height:90px;object-fit:cover;display:block;background:#eee;}
-    .nova-pcard .nova-pname{font-size:11px;font-weight:700;padding:6px 8px 2px;color:#1a1a2e;
+    .nova-pcard{flex-shrink:0;width:130px;background:#1b1b2a;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,0.08);
+      cursor:pointer;overflow:hidden;border:1px solid #26233a;}
+    .nova-pcard img{width:100%;height:90px;object-fit:cover;display:block;background:#26233a;}
+    .nova-pcard .nova-pname{font-size:11px;font-weight:700;padding:6px 8px 2px;color:#f4f1ff;
       display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
-    .nova-pcard .nova-pprice{font-size:12px;font-weight:800;padding:0 8px 8px;color:#FF704F;}
-    #nova-inputbar{display:flex;gap:8px;padding:12px;border-top:1px solid #eee;background:#fff;flex-shrink:0;}
-    #nova-input{flex:1;border:1.5px solid #E5E7EB;border-radius:22px;padding:10px 16px;font-size:13px;
+    .nova-pcard .nova-pprice{font-size:12px;font-weight:800;padding:0 8px 8px;color:#8b3dff;}
+    #nova-inputbar{display:flex;gap:8px;padding:12px;border-top:1px solid #26233a;background:#12121c;flex-shrink:0;}
+    #nova-input{flex:1;border:1.5px solid #26233a;background:#08080f;color:#f4f1ff;border-radius:22px;padding:10px 16px;font-size:13px;
       font-family:inherit;outline:none;}
-    #nova-input:focus{border-color:#8B5CF6;}
-    #nova-send{width:38px;height:38px;border-radius:50%;border:none;background:linear-gradient(135deg,#FF704F,#8B5CF6);
+    #nova-input:focus{border-color:#8b3dff;}
+    #nova-send{width:38px;height:38px;border-radius:50%;border:none;background:linear-gradient(135deg,#8b3dff,#5a2be0);
       color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
     /* Sur mobile, la bottom-nav de NovaHub occupe le bas de l'ecran (~64px).
        On remonte le bouton Nova au-dessus pour ne plus cacher "Compte". */
