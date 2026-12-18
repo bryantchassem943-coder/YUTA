@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark">
-<title>Lamello - Parle. Partage. Vends.</title><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#05050a"><link rel="icon" href="/icons/favicon.png">
+<title>Lifetime - La vie se partage ici</title><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#05050a"><link rel="icon" href="/icons/favicon.png">
 <style>
 :root{--bg:#05050a;--card:#13131c;--line:#26233a;--txt:#F4F1FF;--mut:#9a95bd;--acc:#8b3dff;--acct:#b88cff;--hdr:#08080f;--grad:linear-gradient(135deg,#9a4dff,#5a2be0);--sh:none}
 
@@ -11,7 +11,7 @@ input,select.f{width:100%;padding:13px 14px;border-radius:12px;border:1px solid 
 .lnk{color:var(--acct);font-size:14px;font-weight:600}.err{color:#d6452a;font-size:14px;min-height:20px}.mut{color:var(--mut)}
 #auth{min-height:100vh;max-width:400px;margin:auto;padding:20px;display:grid;align-content:center;gap:14px;text-align:center}
 .brand{background:var(--hdr);border-radius:24px;padding:22px 10px}.brand img{width:210px}.inv{background:var(--card);border:1px solid var(--acc);border-radius:12px;padding:10px;font-size:14px}
-header{position:sticky;top:0;z-index:5;background:var(--hdr);display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}header img{height:30px}
+header{position:sticky;top:0;z-index:5;background:var(--hdr);display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}header img{height:36px}
 .ava{border-radius:50%;object-fit:cover;display:inline-grid;place-items:center;font-weight:700;color:#fff;flex:none}
 main{padding:14px 16px calc(92px + env(safe-area-inset-bottom));max-width:720px;margin:auto}
 .row{display:flex;gap:12px;align-items:center;padding:11px 12px;background:transparent;border:0;border-radius:14px;box-shadow:none;margin-bottom:0}.row .b{flex:1;min-width:0}.row b{display:block}.row small{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -63,12 +63,12 @@ header{width:380px}main{width:380px;max-width:380px;margin:0;padding:8px 10px 90
 .vf{height:calc(100dvh - 130px);max-width:430px;margin:0 auto}.row{box-shadow:none;border-radius:14px;margin-bottom:0}.row:hover,.row:active{background:#1b1a27}
 #ov{align-items:center}#sh{max-width:520px;border-radius:22px}.cf{padding-bottom:10px}}
 </style></head><body>
-<section id="auth" hidden><div class="brand"><img src="/icons/logo-full.png" alt="Lamello"></div><div id="inv" class="inv" hidden></div><div>
+<section id="auth" hidden><div class="brand"><img src="/icons/logo-full.png" alt="Lifetime"></div><div id="inv" class="inv" hidden></div><div>
 <input id="idf" placeholder="Téléphone (+237…) ou e-mail" autocomplete="username"><input id="fn" placeholder="Prénom" hidden><input id="ln" placeholder="Nom (facultatif)" hidden><input id="ph" type="tel" placeholder="Téléphone" value="+237 " hidden autocomplete="tel">
 <input id="pw" type="password" placeholder="Mot de passe (8 caractères min.)" autocomplete="current-password"><p class="err" id="err"></p><button class="btn" id="go">Se connecter</button></div>
 <button class="lnk" id="tg">Pas de compte ? Créer un compte avec mon numéro</button><a class="mut" href="/create-shop.html" style="font-size:13px">Tu veux vendre ? Crée ta boutique avec ton e-mail</a></section>
 <div id="app" hidden>
-<header><img src="/icons/logo-header.png" alt="Lamello"><div style="display:flex;align-items:center;gap:6px"><button id="mnu" aria-label="Menu"></button><button id="me" aria-label="Mon profil"></button></div></header>
+<header><img src="/icons/logo-header.png" alt="Lifetime"><div style="display:flex;align-items:center;gap:6px"><button id="mnu" aria-label="Menu"></button><button id="me" aria-label="Mon profil"></button></div></header>
 <div id="off" hidden>Hors ligne : tes conversations et messages restent disponibles</div>
 <div id="mm" hidden><button data-m="group">Nouveau groupe</button><button data-m="set">Paramètres</button><button data-m="inv">Inviter des amis</button></div>
 <main>
@@ -150,7 +150,7 @@ function renderVibes(){$('vf').innerHTML=vids.length?vids.map((v,i)=>`<div class
 <div class="vo"><b>${E((v.firstName+' '+(v.lastName||'')).trim())}</b><div>${E(v.caption||'')}</div><small>${v.views} vues · touche la vidéo pour le son</small></div></div>`).join(''):'<p class="empty" style="color:#fff;padding-top:30%">Aucune vidéo pour le moment.<br>Ajoute la première avec « ＋ Vidéo ».</p>';
 const ob=new IntersectionObserver(es=>es.forEach(e=>{const vd=e.target.querySelector('video');if(e.isIntersecting){vd.play().catch(()=>{});if(!e.target.dataset.v){e.target.dataset.v=1;fetch('/api/videos/'+vids[e.target.dataset.i].id+'/view',{method:'POST',headers:hdr()}).catch(()=>{})}}else vd.pause()}),{threshold:.6});document.querySelectorAll('.vb').forEach(x=>ob.observe(x))}
 async function likeV(i){try{const d=(await(await fetch('/api/videos/'+vids[i].id+'/like',{method:'POST',headers:hdr()})).json()).data;$('lk'+i).innerHTML=ic('heart',26,d.liked);$('ln'+i).textContent=d.likes}catch(e){toast('Connexion indisponible')}}
-function shareV(i){const v=vids[i],t=v.caption||'Regarde cette vidéo sur Lamello';if(navigator.share)navigator.share({title:'Lamello',text:t,url:v.url}).catch(()=>{});else navigator.clipboard&&navigator.clipboard.writeText(v.url).then(()=>toast('Lien de la vidéo copié'))}
+function shareV(i){const v=vids[i],t=v.caption||'Regarde cette vidéo sur Lifetime';if(navigator.share)navigator.share({title:'Lifetime',text:t,url:v.url}).catch(()=>{});else navigator.clipboard&&navigator.clipboard.writeText(v.url).then(()=>toast('Lien de la vidéo copié'))}
 async function delV(i){if(!confirm('Supprimer cette vidéo ?'))return;try{await fetch('/api/videos/'+vids[i].id,{method:'DELETE',headers:hdr()});toast('Vidéo supprimée');loadVibes()}catch(e){toast('Connexion indisponible')}}
 
 $('vfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!f.type.startsWith('video/'))return toast('Choisis un fichier vidéo');if(f.size>60*1048576)return toast('Vidéo trop lourde (60 Mo maximum)');
@@ -200,11 +200,11 @@ $('mx').onclick=closeMV;if($('mdel'))$('mdel').onclick=async()=>{if(!confirm('Su
 function nextM(){mi++;showM()}function closeMV(){clearTimeout(mtm);$('mv').hidden=true;$('mvb').innerHTML='';renderMoments();render()}
 $('mvb').onclick=e=>{if(e.target.tagName==='VIDEO')return;if(e.clientX/innerWidth<.3){mi=Math.max(0,mi-1);showM()}else nextM()};
 /* ---- Profil / paramètres ---- */
-function invite(){const u=location.origin+'/?invite='+me.id,t='Rejoins-moi sur Lamello : Parle. Partage. Vends. '+u,T=encodeURIComponent(t),U=encodeURIComponent(u),S=encodeURIComponent('Rejoins-moi sur Lamello');
+function invite(){const u=location.origin+'/?invite='+me.id,t='Rejoins-moi sur Lifetime : La vie se partage ici. '+u,T=encodeURIComponent(t),U=encodeURIComponent(u),S=encodeURIComponent('Rejoins-moi sur Lamello');
 const g=[['WhatsApp','https://wa.me/?text='+T],['Facebook','https://www.facebook.com/sharer/sharer.php?u='+U],['Telegram','https://t.me/share/url?url='+U+'&text='+S],['SMS','sms:?&body='+T],['X','https://twitter.com/intent/tweet?text='+T],['E-mail','mailto:?subject='+S+'&body='+T]];
 sheet(`<h2>Inviter des amis</h2><p class="mut" style="margin:6px 0 12px">Ils créent leur compte avec leur numéro et la discussion s’ouvre directement avec toi.</p><input id="il" readonly value="${E(u)}">
 <button class="btn" id="ish">Partager (toutes mes applications)</button><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">${g.map(x=>`<a class="btn alt" target="_blank" rel="noopener" href="${x[1]}">${x[0]}</a>`).join('')}</div><button class="btn alt" style="margin-top:8px" id="icp">Copier le lien</button>`);
-$('ish').onclick=()=>navigator.share?navigator.share({title:'Lamello',text:t,url:u}).catch(()=>{}):toast('Partage indisponible ici : utilise un bouton ci-dessous');$('icp').onclick=()=>{$('il').select();navigator.clipboard?navigator.clipboard.writeText(u).then(()=>toast('Lien copié')):document.execCommand('copy')}}
+$('ish').onclick=()=>navigator.share?navigator.share({title:'Lifetime',text:t,url:u}).catch(()=>{}):toast('Partage indisponible ici : utilise un bouton ci-dessous');$('icp').onclick=()=>{$('il').select();navigator.clipboard?navigator.clipboard.writeText(u).then(()=>toast('Lien copié')):document.execCommand('copy')}}
 /* ---- Démarrage / authentification ---- */
 function start(){$('app').hidden=false;$('auth').hidden=true;$('me').innerHTML=ava(me.id,me.firstName,me.avatar,34);show('chats');try{convs=JSON.parse(localStorage.getItem('lamello_c_'+me.id)||'[]');groupsList=JSON.parse(localStorage.getItem('lamello_g_'+me.id)||'[]');render()}catch(e){}load();flushOut();loadMoments(true);pollPresence();clearInterval(window._pp);window._pp=setInterval(pollPresence,25000);
 try{sock=lkSocket();sock.on('message',d=>{load();if(cur&&cur.type==='dm'&&d&&d.sender_id===cur.id)syncChat()});sock.on('group-message',d=>{load();if(cur&&cur.type==='group'&&d&&d.groupId===cur.id)syncChat()});sock.on('messages-read',d=>{if(cur&&cur.type==='dm'&&d&&d.by===cur.id)syncChat()});if(window.initCalls)initCalls(sock)}catch(e){}}
@@ -216,7 +216,7 @@ $('go').onclick=async()=>{$('err').textContent='';const b=reg?{firstName:$('fn')
 try{const r=await fetch('/api/auth/'+(reg?'register':'login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!d.success)return $('err').textContent=d.message||'Erreur';
 token=d.data.token;me=Object.assign({phone:reg?b.phone:undefined},d.data.user);localStorage.setItem('novahub_token',token);localStorage.setItem('novahub_user',JSON.stringify(me));
 const iv=sessionStorage.getItem('lamello_inv');if(reg&&iv){sessionStorage.removeItem('lamello_inv');const[x,...n]=iv.split('|');start();openChat(+x,n.join('|'),'');return}start()}catch(e){$('err').textContent='Serveur injoignable'}};
-(async()=>{const iv=new URLSearchParams(location.search).get('invite');if(iv&&!token&&/^\d+$/.test(iv)){try{const d=await(await fetch('/api/users/'+iv)).json();const u=d.data&&(d.data.user||d.data);if(u&&u.firstName){sessionStorage.setItem('lamello_inv',iv+'|'+u.firstName);$('inv').hidden=false;$('inv').textContent=u.firstName+' t’invite à rejoindre Lamello';reg=false;$('tg').click()}}catch(e){}}})();
+(async()=>{const iv=new URLSearchParams(location.search).get('invite');if(iv&&!token&&/^\d+$/.test(iv)){try{const d=await(await fetch('/api/users/'+iv)).json();const u=d.data&&(d.data.user||d.data);if(u&&u.firstName){sessionStorage.setItem('lamello_inv',iv+'|'+u.firstName);$('inv').hidden=false;$('inv').textContent=u.firstName+' t’invite à rejoindre Lifetime';reg=false;$('tg').click()}}catch(e){}}})();
 addEventListener('online',()=>{setOff(false);if(token&&me)flushOut()});addEventListener('offline',()=>setOff(true));let dip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e});
 addEventListener('DOMContentLoaded',()=>{if(token&&me)start();else $('auth').hidden=false});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));

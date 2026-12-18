@@ -19,7 +19,7 @@ function head(){const ai=cur.type==='ai';$('cn').innerHTML=(ai?`<span class="ava
 $('ccall').hidden=$('cvid').hidden=ai;$('cinfo').hidden=cur.type!=='group';$('cph').hidden=$('cmic').hidden=ai;$('cbn').hidden=true}
 /* Lama */
 function loadLama(){let h=[];try{h=JSON.parse(localStorage.getItem(lkey())||'[]')}catch(e){}msgs=h.map(x=>({sender_id:x.role==='user'?me.id:0,content:x.content,created_at:x.t}));
-if(!msgs.length)msgs=[{sender_id:0,content:'Bonjour, je suis Lama, l’assistante de Lamello. Je peux t’aider à trouver des produits, suivre une commande ou répondre à tes questions.',created_at:new Date().toISOString()}]}
+if(!msgs.length)msgs=[{sender_id:0,content:'Bonjour, je suis Lama, l’assistante de Lifetime. Je peux t’aider à trouver des produits, suivre une commande ou répondre à tes questions.',created_at:new Date().toISOString()}]}
 async function sendLama(text){let h=[];try{h=JSON.parse(localStorage.getItem(lkey())||'[]')}catch(e){}h.push({role:'user',content:text,t:new Date().toISOString()});h=h.slice(-40);localStorage.setItem(lkey(),JSON.stringify(h));loadLama();msgs.push({sender_id:0,content:'Lama écrit…',created_at:new Date().toISOString()});drawChat();
 try{const d=await(await fetch('/api/assistant/chat',{method:'POST',headers:hdr(),body:JSON.stringify({messages:h.slice(-20).map(x=>({role:x.role,content:x.content}))})})).json();
 if(d.success){h.push({role:'assistant',content:d.data.reply,t:new Date().toISOString()});localStorage.setItem(lkey(),JSON.stringify(h.slice(-40)))}else toast(d.message||'Lama est indisponible pour le moment')}catch(e){toast('Connexion indisponible')}
