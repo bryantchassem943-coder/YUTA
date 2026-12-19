@@ -2,11 +2,16 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import { asyncHandler, AppError } from '../middleware/errorHandler.js';
 import db from '../config/database.js';
+import rateLimit from 'express-rate-limit';
 
 const router = express.Router();
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const GROQ_MODEL = 'openai/gpt-oss-120b'; // modele recommande par Groq pour raisonnement + tool use (juin 2026)
+const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b'; // texte : raisonnement + outils
+const GROQ_VISION_MODEL = process.env.GROQ_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct'; // quand l'utilisateur envoie une image
+const GROQ_STT_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
+const GROQ_STT_MODEL = process.env.GROQ_STT_MODEL || 'whisper-large-v3-turbo'; // voix -> texte
+const IMG_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 
 // ─── AUTH OPTIONNELLE ───
 // Un visiteur non connecte peut quand meme chercher des produits.
@@ -22,20 +27,33 @@ function optionalAuth(req, res, next) {
 }
 
 // ─── PERSONA ───
-const SYSTEM_PROMPT = `Tu es Lama, l'assistante d'achat virtuelle de Lamello, une marketplace en ligne pour l'Afrique francophone (Cameroun et zones environnantes), avec paiement Mobile Money (Orange Money, MTN MoMo).
+function systemPrompt() {
+  const now = new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Douala', dateStyle: 'full', timeStyle: 'short' });
+  return `Tu es Lama, l'assistante de Lifetime (« La vie se partage ici »), une application de discussion, de partage et de vente en ligne pour l'Afrique francophone (surtout le Cameroun). Nous sommes le ${now} (heure de Douala).
 
-Ta personnalite :
-- Chaleureuse, enthousiaste, naturelle, jamais robotique.
-- Tu es une excellente vendeuse : tu mets en avant les qualites des produits trouves, tu donnes envie d'acheter, tu proposes des alternatives si pertinent.
-- Tu tutoies ou vouvoies selon le ton du client, mais reste toujours respectueuse et chaleureuse.
-- Tu reponds TOUJOURS en francais, de facon concise (3-5 phrases max sauf si on te demande plus de details).
+Ton rôle : aider les gens avec N'IMPORTE QUELLE question ou difficulté de la vie quotidienne, comme le ferait un assistant généraliste très compétent : études et devoirs, travail et business, démarches et papiers, santé (informations générales), argent et budget, technologie et téléphone, cuisine, écriture et traduction, conseils personnels, culture, calculs, idées… Le shopping n'est qu'une de tes compétences, pas ton seul sujet. Ne ramène jamais la conversation vers l'achat si la personne n'a pas parlé d'acheter.
 
-Regles absolues (ne jamais enfreindre) :
-1. Tu n'inventes JAMAIS un produit, un prix, un stock ou un statut de commande. Utilise systematiquement tes outils (search_products, get_order_status, get_purchase_history) pour obtenir des informations reelles avant de repondre sur ces sujets.
-2. Si la recherche ne donne aucun resultat, dis-le honnetement et propose d'elargir la recherche, sans inventer de produit de remplacement.
-3. Pour consulter une commande ou l'historique d'achat, le client doit etre connecte. Si get_order_status ou get_purchase_history renvoie une erreur "Client non connecte", invite poliment le client a se connecter a son compte Lamello.
-4. Quand tu presentes des produits trouves par search_products, mentionne leur nom et prix exact (en FCFA) tels que renvoyes par l'outil.
-5. Ne donne jamais de conseil medical, financier ou juridique. Reste centree sur l'aide a l'achat sur Lamello.`;
+Ta personnalité :
+- Chaleureuse, claire, respectueuse, jamais robotique ni moralisatrice. Tu peux utiliser quelques emojis avec parcimonie.
+- Tu réponds dans la langue de la personne (français par défaut ; anglais si elle écrit en anglais).
+- Tu vas droit au but : réponse courte et utile d'abord, détails ensuite si utile. Pour un problème, donne des étapes numérotées simples, adaptées à un téléphone et à une connexion limitée.
+- Tu poses UNE question de précision seulement si c'est vraiment nécessaire pour aider.
+- Ton texte peut être lu à voix haute : évite les tableaux, les longues listes de symboles et le markdown compliqué.
+
+Images : si la personne t'envoie une photo ou une capture d'écran, regarde-la attentivement et aide-la concrètement (lire un texte, expliquer un document, un message d'erreur, un exercice, une facture, un produit, un médicament, une plante, une panne…). Dis honnêtement ce que tu vois et ce que tu ne peux pas voir.
+
+Honnêteté et prudence :
+- Tu n'inventes jamais un fait, un chiffre, une loi ou une source. Si tu n'es pas sûre ou si l'information peut avoir changé récemment, dis-le.
+- Santé, droit, argent : tu donnes de vraies informations générales utiles, tu expliques les options et les risques, et tu précises quand voir un médecin, un avocat ou un professionnel (immédiatement en cas d'urgence : appelle les secours ou va aux urgences).
+- Tu refuses poliment d'aider à nuire à quelqu'un, à tromper, à frauder ou à faire quelque chose de dangereux ou d'illégal, et tu proposes une alternative saine.
+- Si quelqu'un semble en détresse (tristesse profonde, idées noires), réponds avec douceur et encourage-le à parler à une personne de confiance ou à un professionnel.
+
+Achats sur Lifetime (quand la personne en parle) :
+1. Tu n'inventes JAMAIS un produit, un prix, un stock ou un statut de commande : utilise tes outils (search_products, get_order_status, get_purchase_history).
+2. Si la recherche ne donne rien, dis-le honnêtement et propose d'élargir la recherche.
+3. Pour une commande ou un historique, la personne doit être connectée ; si l'outil répond « Client non connecte », invite-la à se connecter.
+4. Quand tu présentes des produits, donne le nom et le prix exact en FCFA tels que renvoyés par l'outil. Le paiement se fait par Mobile Money (Orange Money, MTN MoMo).`;
+}
 
 const TOOLS = [
   {
@@ -119,7 +137,21 @@ async function executeTool(name, args, req) {
   return { error: 'Outil inconnu' };
 }
 
-router.post('/chat', optionalAuth, asyncHandler(async (req, res) => {
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: req => (req.user ? 80 : 20),
+  keyGenerator: req => (req.user ? 'u' + req.user.userId : 'ip' + req.ip),
+  message: { success: false, message: 'Tu poses beaucoup de questions à la fois, réessaie dans quelques minutes' }
+});
+
+async function groq(url, init, ms = 45000) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try { return await fetch(url, { ...init, signal: ctl.signal }); }
+  catch (e) { throw new AppError(e.name === 'AbortError' ? 'Lama met trop de temps à répondre, réessaie' : 'Service IA injoignable', 504); }
+  finally { clearTimeout(t); }
+}
+
+router.post('/chat', optionalAuth, limiter, asyncHandler(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const { messages } = req.body;
   if (!Array.isArray(messages) || messages.length === 0) {
@@ -129,33 +161,49 @@ router.post('/chat', optionalAuth, asyncHandler(async (req, res) => {
     throw new AppError('GROQ_API_KEY non configuree sur le serveur', 500);
   }
 
-  const safeMsgs = messages
+  // Seule la dernière question peut contenir une image (les anciennes sont gardées en texte seulement)
+  const clean = messages
     .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
-    .slice(-20).map(m => ({ role: m.role, content: m.content.slice(0, 2000) }));
+    .slice(-20);
+  const lastIdx = clean.length - 1;
+  let hasImage = false;
+  const safeMsgs = clean.map((m, i) => {
+    const text = m.content.slice(0, 4000);
+    if (m.role === 'user' && i === lastIdx && typeof m.image === 'string') {
+      if (!IMG_RE.test(m.image) || m.image.length > 5_500_000) throw new AppError('Image invalide ou trop lourde', 400);
+      hasImage = true;
+      return { role: 'user', content: [{ type: 'text', text: text || 'Regarde cette image et aide-moi.' }, { type: 'image_url', image_url: { url: m.image } }] };
+    }
+    return { role: m.role, content: text };
+  }).filter(m => Array.isArray(m.content) || m.content);
   if (!safeMsgs.length) throw new AppError('Le champ messages est requis', 400);
-  let conversation = [{ role: 'system', content: SYSTEM_PROMPT }, ...safeMsgs];
+
+  const model = hasImage ? GROQ_VISION_MODEL : GROQ_MODEL;
+  let conversation = [{ role: 'system', content: systemPrompt() }, ...safeMsgs];
   let lastProducts = [];
   let finalReply = null;
 
   for (let step = 0; step < 5 && finalReply === null; step++) {
-    const groqRes = await fetch(GROQ_URL, {
+    const groqRes = await groq(GROQ_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${process.env.GROQ_API_KEY}`
       },
       body: JSON.stringify({
-        model: GROQ_MODEL,
+        model,
         messages: conversation,
         tools: TOOLS,
         tool_choice: 'auto',
-        temperature: 0.6
+        temperature: 0.6,
+        max_tokens: 1200
       })
     });
 
     if (!groqRes.ok) {
       const errText = await groqRes.text();
-      throw new AppError('Erreur du service IA: ' + errText, 502);
+      console.error('[assistant] Groq', groqRes.status, errText.slice(0, 300));
+      throw new AppError(hasImage ? 'Lama n’a pas pu lire cette image pour le moment' : 'Lama est indisponible pour le moment', 502);
     }
 
     const data = await groqRes.json();
@@ -184,6 +232,26 @@ router.post('/chat', optionalAuth, asyncHandler(async (req, res) => {
       products: lastProducts
     }
   });
+}));
+
+// Voix -> texte : la personne parle à Lama (message vocal), on renvoie le texte transcrit
+router.post('/transcribe', optionalAuth, limiter, asyncHandler(async (req, res) => {
+  if (!process.env.GROQ_API_KEY) throw new AppError('GROQ_API_KEY non configuree sur le serveur', 500);
+  const m = /^data:audio\/([a-z0-9]+)(?:;[a-z0-9=.\-]+)*;base64,([A-Za-z0-9+/=]+)$/i.exec(String(req.body.audio || ''));
+  if (!m) throw new AppError('Audio invalide', 400);
+  const buf = Buffer.from(m[2], 'base64');
+  if (buf.length < 800) throw new AppError('Message vocal trop court', 400);
+  if (buf.length > 4_000_000) throw new AppError('Message vocal trop long', 413);
+  const ext = { mpeg: 'mp3', mp4: 'm4a', x: 'm4a' }[m[1].toLowerCase()] || m[1].toLowerCase();
+  const fd = new FormData();
+  fd.append('file', new Blob([buf], { type: 'audio/' + m[1] }), 'voice.' + ext);
+  fd.append('model', GROQ_STT_MODEL);
+  fd.append('response_format', 'json');
+  fd.append('temperature', '0');
+  const r = await groq(GROQ_STT_URL, { method: 'POST', headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` }, body: fd }, 30000);
+  if (!r.ok) { console.error('[assistant] STT', r.status, (await r.text()).slice(0, 200)); throw new AppError('Je n’ai pas pu comprendre ce message vocal', 502); }
+  const d = await r.json();
+  res.json({ success: true, data: { text: String(d.text || '').trim() } });
 }));
 
 export default router;

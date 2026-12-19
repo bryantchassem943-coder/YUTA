@@ -16,12 +16,21 @@ $('nok').onclick=async()=>{try{const r=await(await fetch('/api/users/me',{method
 function openSettings(){const tv=localStorage.getItem('lamello_theme')||'auto';
 sheet(`<h2>Paramètres</h2><div class="grp" style="margin-top:12px"><button class="item" id="s1">${ic('user',22)}<span>Compte : photo et nom</span></button>
 <div class="item">${ic('sun',22)}<span>Apparence</span><select id="sth" style="color:var(--mut)"><option value="auto">Automatique</option><option value="light">Clair</option><option value="dark">Sombre</option></select></div>
-<button class="item" id="s2">${ic('invite',22)}<span>Inviter des amis</span></button></div>
+<button class="item" id="s2">${ic('invite',22)}<span>Inviter des amis</span></button><button class="item" id="s5">${ic('archive',22)}<span>Discussions archivées</span></button><button class="item" id="s6">${ic('sticker',22)}<span>Mes stickers</span></button></div>
 <div class="grp"><div class="item"><span>Afficher quand je suis en ligne</span><label class="sw"><input type="checkbox" id="pv1" checked><i></i></label></div><div class="item"><span>Confirmations de lecture</span><label class="sw"><input type="checkbox" id="pv2" checked><i></i></label></div></div><p class="mut" style="font-size:12px;margin:-6px 4px 12px">Si tu désactives l’une de ces options, tu ne vois plus non plus celle des autres.</p>
 <div class="grp"><a class="item" href="/create-shop.html">${ic('shop',22)}<span>Créer ma boutique</span></a><a class="item" href="/dashbord.html">${ic('dash',22)}<span>Espace vendeur</span></a>${dip?`<button class="item" id="s3">${ic('download',22)}<span>Installer l’application</span></button>`:''}</div>
 <div class="grp"><button class="item red" id="s4">${ic('out',22)}<span>Se déconnecter</span></button></div>`);
-$('sth').value=tv;loadPriv();$('sth').onchange=e=>theme(e.target.value);$('s1').onclick=()=>{closeSheet();show('profile')};$('s2').onclick=invite;if($('s3'))$('s3').onclick=()=>dip.prompt();$('s4').onclick=()=>logout(true)}
-$('vadd').innerHTML=ic('more',24);$('vadd').onclick=()=>{sheet('<h2>Vibes</h2><button class="btn" id="vgo" style="margin-top:10px">Publier une vidéo</button><p class="mut" style="font-size:13px;margin-top:8px">Les vidéos publiées sont visibles par tout le monde.</p>');$('vgo').onclick=()=>{closeSheet();$('vfile').click()}};
+$('sth').value=tv;loadPriv();$('sth').onchange=e=>theme(e.target.value);$('s1').onclick=()=>{closeSheet();show('profile')};$('s2').onclick=invite;$('s5').onclick=()=>{closeSheet();show('chats');CL.showArchived()};$('s6').onclick=myStickers;adminLink();if($('s3'))$('s3').onclick=()=>dip.prompt();$('s4').onclick=()=>logout(true)}
 async function loadPriv(){try{const d=(await(await fetch('/api/users/privacy',{headers:hdr()})).json()).data;if(d){$('pv1').checked=d.showOnline;$('pv2').checked=d.readReceipts}}catch(e){}
 const put=(k,el)=>{el.onchange=async()=>{try{const r=await(await fetch('/api/users/privacy',{method:'PUT',headers:hdr(),body:JSON.stringify({[k]:el.checked})})).json();if(!r.success)throw new Error(r.message||'Modification impossible');presence={};pollPresence()}catch(e){el.checked=!el.checked;toast(e.message||'Connexion indisponible')}}};put('showOnline',$('pv1'));put('readReceipts',$('pv2'))}
 $('lami').innerHTML=ic('sparkle',26);$('lamab').onclick=()=>openChat(0,'Lama','','ai');
+
+/* Administration : le lien n'apparaît que pour les comptes listés dans ADMIN_USER_IDS côté serveur */
+async function adminLink(){let ok=sessionStorage.getItem('lamello_adm');if(ok===null){try{const d=await(await fetch('/api/admin/check',{headers:hdr()})).json();ok=d.success&&d.data.admin?'1':'0';sessionStorage.setItem('lamello_adm',ok)}catch(e){return}}
+const b=$('s2');if(ok==='1'&&b&&!$('s7'))b.insertAdjacentHTML('afterend',`<a class="item" id="s7" href="/admin.html">${ic('shield',22)}<span>Administration</span></a>`)}
+/* Mes stickers : créer, voir et supprimer */
+async function myStickers(){await ST.loadMine();drawMS()}
+function drawMS(){const l=ST.mine;sheet(`<h2>Mes stickers</h2><p class="mut" style="margin:6px 0 12px">Transforme une photo en sticker. Il apparaît dans l’onglet Stickers de ton clavier d’emojis.</p><button class="btn" id="msn">Créer un sticker</button>
+<div class="msg">${l.map(s=>`<div class="msi">${ST.render(ST.PRE+s.url,84)}<button data-d="${s.id}" aria-label="Supprimer ce sticker">${ic('close',14)}</button></div>`).join('')||'<p class="empty" style="grid-column:1/-1">Aucun sticker personnel pour le moment</p>'}</div>`);
+$('msn').onclick=()=>ST.create(()=>myStickers());
+document.querySelectorAll('#sh [data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Supprimer ce sticker ?'))return;try{const r=await(await fetch('/api/stickers/'+b.dataset.d,{method:'DELETE',headers:hdr()})).json();if(!r.success)throw new Error(r.message||'Suppression impossible');await ST.loadMine(true);drawMS()}catch(e){toast(e.message||'Connexion indisponible')}})}

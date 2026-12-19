@@ -1,10 +1,11 @@
 import db from '../config/database.js';
 
 // Accès base de données du gestionnaire d'appels
+import { canMessage } from './contacts.js';
+
 export const callStore = {
   async canDm(a, b) {
-    return !!(await db.oneOrNone(
-      'SELECT 1 AS ok FROM messages WHERE (sender_id = $1 AND receiver_id = $2) OR (sender_id = $2 AND receiver_id = $1) LIMIT 1', [a, b]));
+    return (await canMessage(a, b)).ok;
   },
   async group(id) {
     if (!Number.isInteger(id) || id < 1) return null;

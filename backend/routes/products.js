@@ -41,14 +41,35 @@ function formatProduct(p) {
 }
 
 // Get all products with filters (route publique, utilisee par index/categories/product)
+// Valeurs proposées par les filtres de Découvrir : catégories et pays des vendeurs ayant des produits actifs
+router.get('/meta', asyncHandler(async (req, res) => {
+  const [cats, countries, price] = await Promise.all([
+    db.manyOrNone("SELECT category, COUNT(*)::int AS n FROM products WHERE is_active AND category IS NOT NULL AND category <> '' GROUP BY category ORDER BY n DESC, category"),
+    db.manyOrNone(`SELECT su.country, COUNT(*)::int AS n FROM products p JOIN shops s ON s.id = p.shop_id JOIN users su ON su.id = s.user_id
+                   WHERE p.is_active AND su.country IS NOT NULL AND su.country <> '' GROUP BY su.country ORDER BY n DESC, su.country`),
+    db.one('SELECT COALESCE(MIN(price), 0)::float AS min, COALESCE(MAX(price), 0)::float AS max FROM products WHERE is_active')
+  ]);
+  res.json({ success: true, data: { categories: cats.map(c => c.category), countries: countries.map(c => c.country), price } });
+}));
+
+const SORTS = {
+  new: 'p.created_at DESC',
+  price_asc: 'p.price ASC, p.created_at DESC',
+  price_desc: 'p.price DESC, p.created_at DESC',
+  rating: 'p.rating DESC NULLS LAST, p.total_reviews DESC, p.created_at DESC'
+};
+
 router.get('/', asyncHandler(async (req, res, next) => {
-  const { category, shopId, minPrice, maxPrice, search, page = 1, limit = 40 } = req.query;
+  const { category, shopId, minPrice, maxPrice, search, country, inStock, verified, sort } = req.query;
+  const page = Math.max(1, parseInt(req.query.page) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 40));
   const offset = (page - 1) * limit;
 
   let query = `
     SELECT p.*, s.name as shop_name, s.user_id as shop_user_id, s.slug as shop_slug, s.is_verified as shop_is_verified
     FROM products p
     JOIN shops s ON p.shop_id = s.id
+    JOIN users su ON su.id = s.user_id
     WHERE p.is_active = true
   `;
   const params = [];
@@ -64,15 +85,23 @@ router.get('/', asyncHandler(async (req, res, next) => {
     params.push(shopId);
   }
 
-  if (minPrice) {
+  const num = v => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+  if (num(minPrice) !== null) {
     query += ` AND p.price >= $${paramCount++}`;
-    params.push(minPrice);
+    params.push(num(minPrice));
   }
 
-  if (maxPrice) {
+  if (num(maxPrice) !== null) {
     query += ` AND p.price <= $${paramCount++}`;
-    params.push(maxPrice);
+    params.push(num(maxPrice));
   }
+
+  if (country) {
+    query += ` AND su.country ILIKE $${paramCount++}`;
+    params.push(String(country));
+  }
+  if (inStock === '1') query += ' AND p.stock > 0';
+  if (verified === '1') query += ' AND s.is_verified = true';
 
   if (search) {
     query += ` AND (p.name ILIKE $${paramCount++} OR p.description ILIKE $${paramCount++})`;
@@ -80,7 +109,7 @@ router.get('/', asyncHandler(async (req, res, next) => {
     params.push(`%${search}%`);
   }
 
-  query += ` ORDER BY p.created_at DESC LIMIT $${paramCount++} OFFSET $${paramCount++}`;
+  query += ` ORDER BY ${SORTS[sort] || SORTS.new} LIMIT $${paramCount++} OFFSET $${paramCount++}`;
   params.push(limit, offset);
 
   const rows = await db.manyOrNone(query, params);

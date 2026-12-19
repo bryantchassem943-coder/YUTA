@@ -4,6 +4,7 @@ import { verifyToken } from '../middleware/auth.js';
 import { asyncHandler, AppError } from '../middleware/errorHandler.js';
 import db from '../config/database.js';
 
+import { canMessage } from '../services/contacts.js';
 const router = express.Router();
 
 // Confidentialité : présence en ligne et confirmations de lecture (réciproques, comme sur WhatsApp)
@@ -46,18 +47,51 @@ router.put('/me', verifyToken, asyncHandler(async (req, res) => {
   res.json({ success: true, data: { firstName, lastName } });
 }));
 
-// Recherche de contacts (min. 2 caracteres) : champs publics uniquement
+// Recherche dans MES contacts uniquement (min. 2 caracteres) : champs publics. Pour joindre quelqu'un d'autre : son numéro (/api/contacts/by-phone) ou une invitation.
 router.get('/search', verifyToken, asyncHandler(async (req, res) => {
   const q = String(req.query.q || '').trim();
   if (q.length < 2) return res.json({ success: true, data: [] });
   const like = '%' + q.replace(/[\\%_]/g, '\\$&') + '%';
   const rows = await db.manyOrNone(
-    `SELECT id, first_name as "firstName", last_name as "lastName", avatar FROM users
-     WHERE id <> $1 AND (first_name ILIKE $2 OR last_name ILIKE $2) ORDER BY first_name LIMIT 20`,
+    `SELECT u.id, u.first_name as "firstName", u.last_name as "lastName", u.avatar FROM contacts c JOIN users u ON u.id = c.contact_id
+     WHERE c.user_id = $1 AND (u.first_name ILIKE $2 OR u.last_name ILIKE $2) ORDER BY u.first_name LIMIT 20`,
     [req.user.userId, like]
   );
   res.json({ success: true, data: rows });
 }));
+
+// Profil public d'un créateur : compteurs, abonnement, boutique éventuelle (jamais d'e-mail ni de téléphone)
+router.get('/:id/profile', verifyToken, asyncHandler(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) throw new AppError('Profil invalide', 400);
+  const p = await db.oneOrNone(
+    `SELECT u.id, u.first_name AS "firstName", u.last_name AS "lastName", u.avatar, u.is_verified AS "isVerified",
+            (SELECT COUNT(*)::int FROM follows WHERE followed_id = u.id) AS followers,
+            (SELECT COUNT(*)::int FROM follows WHERE follower_id = u.id) AS following,
+            (SELECT COUNT(*)::int FROM videos WHERE user_id = u.id AND is_active) AS posts,
+            EXISTS (SELECT 1 FROM follows WHERE follower_id = $2 AND followed_id = u.id) AS "isFollowing",
+            (u.id = $2) AS "isMe",
+            (SELECT slug FROM shops WHERE user_id = u.id ORDER BY id LIMIT 1) AS "shopSlug"
+     FROM users u WHERE u.id = $1`, [id, req.user.userId]);
+  if (!p) throw new AppError('Profil introuvable', 404);
+  if (!p.isMe) {
+    p.canWrite = (await canMessage(req.user.userId, id)).ok;
+    p.requestPending = !p.canWrite && !!(await db.oneOrNone("SELECT 1 AS x FROM contact_requests WHERE from_id = $1 AND to_id = $2 AND status = 'pending'", [req.user.userId, id]));
+  }
+  res.json({ success: true, data: p });
+}));
+
+async function setFollow(req, res, on) {
+  const id = Number(req.params.id), me = req.user.userId;
+  if (!Number.isInteger(id) || id < 1 || id === me) throw new AppError('Profil invalide', 400);
+  if (!(await db.oneOrNone('SELECT 1 FROM users WHERE id = $1', [id]))) throw new AppError('Profil introuvable', 404);
+  if (on) await db.none('INSERT INTO follows (follower_id, followed_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [me, id]);
+  else await db.none('DELETE FROM follows WHERE follower_id = $1 AND followed_id = $2', [me, id]);
+  const { n } = await db.one('SELECT COUNT(*)::int AS n FROM follows WHERE followed_id = $1', [id]);
+  res.json({ success: true, data: { following: on, followers: n } });
+}
+router.post('/:id/follow', verifyToken, asyncHandler((req, res) => setFollow(req, res, true)));
+router.delete('/:id/follow', verifyToken, asyncHandler((req, res) => setFollow(req, res, false)));
 
 // Get user profile
 router.get('/:userId', asyncHandler(async (req, res, next) => {

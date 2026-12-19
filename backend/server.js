@@ -23,13 +23,21 @@ import videoRoutes from './routes/videos.js';
 import momentRoutes from './routes/moments.js';
 import reportRoutes from './routes/reports.js';
 import groupRoutes from './routes/groups.js';
+import chatRoutes from './routes/chats.js';
+import reactionRoutes from './routes/reactions.js';
+import stickerRoutes from './routes/stickers.js';
+import adminRoutes from './routes/admin.js';
+import { touchSeen } from './services/lastSeen.js';
 import { createCallManager } from './services/callManager.js';
 import { callStore } from './services/callStore.js';
 import { trackPresence } from './services/presence.js';
+import { pushTo } from './services/push.js';
 import { ensureSchema } from './config/ensureSchema.js';
 import kycRoutes from './routes/kyc.js';
 import assistantRoutes from './routes/assistant.js';
 import reviewRoutes from './routes/reviews.js';
+import contactRoutes from './routes/contacts.js';
+import pushRoutes from './routes/push.js';
 import startCheckoutReminderJob from './jobs/checkoutReminder.js';
 
 // Import middleware
@@ -66,6 +74,9 @@ const PORT = process.env.PORT || 3000;
 const NODE_ENV = process.env.NODE_ENV || 'development';
 
 // ─── MIDDLEWARE ───
+// Compression gzip/brotli des réponses (module optionnel : si absent, le serveur démarre quand même)
+try { const { default: compression } = await import('compression'); app.use(compression()); }
+catch (e) { console.warn('[perf] module « compression » absent : npm install compression'); }
 app.use(helmet({
   contentSecurityPolicy: false
 }));
@@ -82,11 +93,16 @@ app.use(express.static(path.join(__dirname, '../frontend'), {
   setHeaders: (res, filePath) => {
     if (filePath.endsWith('.html')) {
       res.setHeader('Cache-Control', 'no-store');
+    } else if (/\.(png|jpe?g|webp|svg|ico|woff2?)$/.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');   // icônes et images : 30 jours
+    } else if (/\.(js|css)$/.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');   // revalidation rapide (304) au lieu de tout retélécharger
     }
   }
 }));
 // Rate limiting
-app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 600 }));
+// Vibes envoie des signaux de lecture : limite large par IP (les réseaux mobiles partagent des IP)
+app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 1500 }));
 const strictLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
@@ -94,7 +110,6 @@ const strictLimiter = rateLimit({
 });
 app.use('/api/auth/login', strictLimiter);
 app.use('/api/auth/register', strictLimiter);
-app.use('/api/assistant', strictLimiter);
 
 // ─── ROUTES ───
 app.use('/api/auth', authRoutes);
@@ -111,8 +126,14 @@ app.use('/api/videos', videoRoutes);
 app.use('/api/moments', momentRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/groups', groupRoutes);
+app.use('/api/chats', chatRoutes);
+app.use('/api/reactions', reactionRoutes);
+app.use('/api/stickers', stickerRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api/kyc', kycRoutes);
 app.use('/api/assistant', assistantRoutes);
+app.use('/api/contacts', contactRoutes);
+app.use('/api/push', pushRoutes);
 app.use('/api/reviews', reviewRoutes);
 
 // Health check
@@ -139,8 +160,10 @@ io.use((socket, next) => {
 });
 io.on('connection', (socket) => {
   socket.join(`user-${socket.userId}`);
+  touchSeen(socket.userId);
+  socket.on('disconnect', () => touchSeen(socket.userId));
 });
-createCallManager({ io, store: callStore }).register(io);
+createCallManager({ io, store: callStore, notify: pushTo }).register(io);
 trackPresence(io);
 ensureSchema();
 

@@ -2,6 +2,10 @@ import express from 'express';
 import { asyncHandler, AppError } from '../middleware/errorHandler.js';
 import { verifyToken } from '../middleware/auth.js';
 import db from '../config/database.js';
+import { checkReservedContent, isEditable } from '../utils/chatContent.js';
+import { reactionsFor } from '../services/reactions.js';
+import { canMessage, NOT_CONTACT_MSG } from '../services/contacts.js';
+import { pushTo, preview } from '../services/push.js';
 
 const router = express.Router();
 
@@ -11,7 +15,7 @@ router.get('/conversations', verifyToken, asyncHandler(async (req, res) => {
   const conversations = await db.manyOrNone(`
     SELECT DISTINCT ON (other_user)
       CASE WHEN sender_id = $1 THEN receiver_id ELSE sender_id END as other_user,
-      CASE WHEN m.content LIKE 'data:image%' THEN 'data:image' WHEN m.content LIKE 'data:audio%' THEN 'data:audio' ELSE LEFT(m.content, 120) END as last_message,
+      CASE WHEN m.deleted_at IS NOT NULL THEN NULL WHEN m.content LIKE 'data:image%' OR m.content LIKE 'https://res.cloudinary.com/%/image/upload/%' THEN 'data:image' WHEN m.content LIKE 'data:audio%' THEN 'data:audio' WHEN m.content LIKE '::sticker::%' THEN '::sticker::' ELSE LEFT(m.content, 120) END as last_message,
       m.created_at as last_time,
       m.is_read,
       u.first_name,
@@ -36,7 +40,7 @@ router.get('/:otherId', verifyToken, asyncHandler(async (req, res) => {
   const rows0 = await db.manyOrNone(`
     SELECT m.id, m.sender_id, m.receiver_id,
            CASE WHEN m.deleted_at IS NOT NULL THEN NULL ELSE m.content END as content,
-           m.is_read, m.seen_at, m.created_at, m.deleted_at, m.edited_at,
+           m.is_read, m.seen_at, m.created_at, m.deleted_at, m.edited_at, m.meta,
            u.first_name as sender_name
     FROM messages m
     JOIN users u ON u.id = m.sender_id
@@ -45,7 +49,8 @@ router.get('/:otherId', verifyToken, asyncHandler(async (req, res) => {
     ORDER BY m.created_at DESC LIMIT 300
   `, [userId, otherId]);
   // « lu » seulement si les deux personnes ont gardé les confirmations de lecture activées
-  const msgs = rows0.map(m => (m.sender_id === userId ? { ...m, is_read: !!m.seen_at && myPref } : m));
+  const rx = await reactionsFor('dm', rows0.map(m => m.id), userId);
+  const msgs = rows0.map(m => ({ ...(m.sender_id === userId ? { ...m, is_read: !!m.seen_at && myPref } : m), reactions: rx.get(m.id) || [] }));
   msgs.reverse();
   const lite = req.query.lite === '1'; // prélecture hors-ligne : ne marque rien comme lu, médias lourds remplacés par un repère
   if (!lite) {
@@ -68,9 +73,12 @@ router.post('/', verifyToken, asyncHandler(async (req, res) => {
   }
   if (receiver_id === senderId) throw new AppError('Destinataire invalide', 400);
   if (content.length > 8000000) throw new AppError('Message trop volumineux', 413);
-  if (content.startsWith('::call::')) throw new AppError('Message invalide', 400);
+  const bad = checkReservedContent(content);
+  if (bad) throw new AppError(bad, 400);
   const receiver = await db.oneOrNone('SELECT id FROM users WHERE id = $1', [receiver_id]);
   if (!receiver) throw new AppError('Destinataire introuvable', 404);
+  const perm = await canMessage(senderId, receiver_id);
+  if (!perm.ok) throw new AppError(perm.reason === 'blocked' ? 'Tu ne peux pas écrire à cette personne' : NOT_CONTACT_MSG, 403);
 
   const msg = await db.one(`
     INSERT INTO messages (sender_id, receiver_id, content, created_at)
@@ -83,6 +91,14 @@ router.post('/', verifyToken, asyncHandler(async (req, res) => {
       id: msg.id, sender_id: senderId, recipientId: receiver_id, content, created_at: msg.created_at
     });
   }
+
+  // Notification push (si le destinataire n'a pas mis cette discussion en silencieux)
+  (async () => {
+    const muted = await db.oneOrNone("SELECT 1 AS m FROM chat_prefs WHERE user_id = $1 AND kind = 'dm' AND target_id = $2 AND muted", [receiver_id, senderId]);
+    if (muted) return;
+    const me = await db.one('SELECT first_name FROM users WHERE id = $1', [senderId]);
+    await pushTo(receiver_id, { title: me.first_name, body: preview(content), tag: 'dm-' + senderId, url: '/?chat=' + senderId, kind: 'dm' });
+  })().catch(() => {});
 
   // Si le destinataire est un vendeur avec un message de bienvenue configure,
   // et que c'est la toute premiere fois que cet acheteur lui ecrit, on insere
@@ -135,7 +151,7 @@ router.post('/', verifyToken, asyncHandler(async (req, res) => {
 router.put('/:messageId', verifyToken, asyncHandler(async (req, res) => {
   const { content } = req.body;
   if (!content || !content.trim()) throw new AppError('Contenu requis', 400);
-  if (String(content).startsWith('::call::')) throw new AppError('Message invalide', 400);
+  if (String(content).startsWith('::')) throw new AppError('Message invalide', 400);
 
   const existing = await db.oneOrNone(
     `SELECT * FROM messages WHERE id = $1 AND sender_id = $2`,
@@ -143,8 +159,8 @@ router.put('/:messageId', verifyToken, asyncHandler(async (req, res) => {
   );
   if (!existing) throw new AppError('Message introuvable ou non autorise', 403);
   if (existing.deleted_at) throw new AppError('Impossible de modifier un message supprime', 400);
-  if (typeof existing.content === 'string' && (existing.content.startsWith('data:audio') || existing.content.startsWith('data:image'))) {
-    throw new AppError('Impossible de modifier un message vocal ou une photo', 400);
+  if (!isEditable(existing.content)) {
+    throw new AppError('Impossible de modifier un message vocal, une photo ou un sticker', 400);
   }
 
   const msg = await db.one(

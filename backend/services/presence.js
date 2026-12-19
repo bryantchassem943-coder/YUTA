@@ -16,3 +16,4 @@ export function trackPresence(io) {
 }
 
 export const isOnline = id => (sockets.get(Number(id)) || new Set()).size > 0;
+export const onlineCount = () => sockets.size;

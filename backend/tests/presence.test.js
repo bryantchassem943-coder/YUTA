@@ -19,3 +19,8 @@ test('présence : en ligne tant qu\'au moins un appareil est connecté', async (
   b.close(); await pause(50); assert.equal(isOnline(42), false);
   io.close();
 });
+
+test('présence : compteur de personnes en ligne', async () => {
+  const { onlineCount } = await import('../services/presence.js');
+  assert.equal(typeof onlineCount(), 'number');
+});

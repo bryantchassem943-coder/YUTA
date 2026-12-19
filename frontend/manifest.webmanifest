@@ -1,7 +1,7 @@
 {
   "name": "LIFETIME",
   "short_name": "LIFETIME",
-  "description": "Marketplace panafricaine : acheter, vendre, discuter.",
+  "description": "La vie se partage ici : discuter, partager, acheter et vendre.",
   "id": "/",
   "start_url": "/",
   "orientation": "portrait-primary",

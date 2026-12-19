@@ -1,12 +1,20 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import db from './database.js';
 
-// Ajoute au démarrage les colonnes de confidentialité si elles manquent (instructions additives, rejouables sans risque)
+const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../database/migrations');
+const run = f => db.none(fs.readFileSync(path.join(dir, f), 'utf8'));
+
+// Applique au démarrage les migrations additives (colonnes, tables, index). Elles sont rejouables sans risque :
+// le serveur se met donc à jour tout seul, sans passer par le SQL Editor de Supabase (qui reste possible).
 export async function ensureSchema() {
-  for (const sql of [
-    'ALTER TABLE users ADD COLUMN IF NOT EXISTS show_online BOOLEAN NOT NULL DEFAULT true',
-    'ALTER TABLE users ADD COLUMN IF NOT EXISTS read_receipts BOOLEAN NOT NULL DEFAULT true',
-    'ALTER TABLE messages ADD COLUMN IF NOT EXISTS seen_at TIMESTAMPTZ'
-  ]) {
-    try { await db.none(sql); } catch (e) { console.error('[schema]', e.message); }
+  for (const file of ['0006_privacy.sql', '0007_social.sql', '0008_contacts.sql']) {
+    try { await run(file); } catch (e) { console.error('[schema]', file, e.message); }
   }
+  // Reprise des conversations existantes en contacts : une seule fois
+  try {
+    const done = await db.oneOrNone("SELECT 1 AS ok FROM schema_flags WHERE name = 'contacts_backfill_0008'");
+    if (!done) await run('0008_contacts_backfill.sql');
+  } catch (e) { console.error('[schema] backfill contacts', e.message); }
 }

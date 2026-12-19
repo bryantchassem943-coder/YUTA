@@ -17,7 +17,7 @@ export function buildIceServers(env = process.env, userId = 0, nowMs = Date.now(
   return ice;
 }
 
-export function createCallManager({ io, store, env = process.env, ringMs = 45000 }) {
+export function createCallManager({ io, store, env = process.env, ringMs = 45000, notify = null }) {
   const calls = new Map();
   const byKey = new Map();
   const room = id => `user-${id}`;
@@ -60,6 +60,10 @@ export function createCallManager({ io, store, env = process.env, ringMs = 45000
     calls.set(call.id, call);
     byKey.set(call.key, call.id);
     for (const id of t.invitees) io.to(room(id)).emit('call:incoming', { callId: call.id, mode, from: pub(me), group: t.group });
+    // Notification push : fait sonner / vibrer le téléphone quand l'application est fermée (sans effet si l'app est ouverte)
+    if (notify) for (const id of t.invitees) {
+      Promise.resolve(notify(id, { title: t.group ? t.group.name : me.name, body: mode === 'video' ? 'Appel vidéo entrant…' : 'Appel entrant…', tag: 'call-' + call.id, kind: 'call', url: '/?call=' + call.id }, { urgent: true, ttl: 40 })).catch(() => {});
+    }
     call.ringTimer = setTimeout(() => { if (call.everJoined.size < 2) end(call); }, ringMs);
     if (call.ringTimer.unref) call.ringTimer.unref();
     return { callId: call.id, mode, ice: buildIceServers(env, userId), peers: [] };

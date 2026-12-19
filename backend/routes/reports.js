@@ -4,7 +4,7 @@ import { asyncHandler, AppError } from '../middleware/errorHandler.js';
 import db from '../config/database.js';
 
 const router = express.Router();
-const TYPES = ['video', 'moment', 'user', 'message', 'product', 'shop'];
+const TYPES = ['video', 'comment', 'moment', 'user', 'message', 'product', 'shop'];
 
 router.post('/', verifyToken, asyncHandler(async (req, res) => {
   const type = req.body.targetType, id = Number(req.body.targetId);
