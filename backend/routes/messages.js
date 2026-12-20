@@ -97,7 +97,8 @@ router.post('/', verifyToken, asyncHandler(async (req, res) => {
     const muted = await db.oneOrNone("SELECT 1 AS m FROM chat_prefs WHERE user_id = $1 AND kind = 'dm' AND target_id = $2 AND muted", [receiver_id, senderId]);
     if (muted) return;
     const me = await db.one('SELECT first_name FROM users WHERE id = $1', [senderId]);
-    await pushTo(receiver_id, { title: me.first_name, body: preview(content), tag: 'dm-' + senderId, url: '/?chat=' + senderId, kind: 'dm' });
+    const nSame = (await db.one('SELECT COUNT(*)::int AS n FROM messages WHERE sender_id = $1 AND receiver_id = $2 AND is_read = false AND deleted_at IS NULL', [senderId, receiver_id]).catch(() => ({ n: 1 }))).n;
+    await pushTo(receiver_id, { title: me.first_name, body: nSame > 1 ? `${nSame} nouveaux messages · ${preview(content)}` : preview(content), tag: 'dm-' + senderId, url: '/?chat=' + senderId, kind: 'dm' });
   })().catch(() => {});
 
   // Si le destinataire est un vendeur avec un message de bienvenue configure,

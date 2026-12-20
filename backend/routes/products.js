@@ -40,6 +40,15 @@ function formatProduct(p) {
   };
 }
 
+const CAT_GROUPS = {
+  'mode & vêtements': ['mode & vêtements', 'mode', 'vêtements', 'vetements', 'accessoires'],
+  'électronique': ['électronique', 'electronique'],
+  'maison & déco': ['maison & déco', 'maison'],
+  'beauté & santé': ['beauté & santé', 'beauté', 'beaute'],
+  'sport & loisirs': ['sport & loisirs', 'sport'],
+  'auto & moto': ['auto & moto', 'auto']
+};
+
 // Get all products with filters (route publique, utilisee par index/categories/product)
 // Valeurs proposées par les filtres de Découvrir : catégories et pays des vendeurs ayant des produits actifs
 router.get('/meta', asyncHandler(async (req, res) => {
@@ -76,8 +85,11 @@ router.get('/', asyncHandler(async (req, res, next) => {
   let paramCount = 1;
 
   if (category) {
-    query += ` AND p.category = $${paramCount++}`;
-    params.push(category);
+    // Une catégorie regroupe ses anciens libellés (ex. « Vêtements » et « Accessoires » font partie de « Mode & Vêtements »)
+    const key = String(category).trim().toLowerCase();
+    const group = CAT_GROUPS[key] || [key];
+    query += ` AND LOWER(p.category) = ANY($${paramCount++}::text[])`;
+    params.push(group);
   }
 
   if (shopId) {

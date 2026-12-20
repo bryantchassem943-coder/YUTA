@@ -188,10 +188,9 @@
     function updateQty(val) { quantity = Math.max(1, quantity + val); document.getElementById('qtyVal').textContent = quantity; }
     function handleAddToCart() { if (product) addToCart(product.id, { color: selectedColor, size: selectedSize, qty: quantity }); }
     function contactSeller() {
-      const user = JSON.parse(localStorage.getItem("novahub_user") || "null");
-      if (!user) { showToast("Connectez-vous pour envoyer un message"); setTimeout(() => location.href = "profile.html", 1500); return; }
       if (!product.sellerId) { showToast("Vendeur non disponible pour ce produit"); return; }
-      location.href = "messages.html?seller=" + product.sellerId + "&sellerName=" + encodeURIComponent(product.seller);
+      const msg = "Bonjour, je suis intéressé(e) par « " + (product.name || product.title || "ce produit") + " » : " + location.origin + "/product.html?id=" + product.id;
+      location.href = "/?chat=" + product.sellerId + "&n=" + encodeURIComponent(product.seller || "") + "&msg=" + encodeURIComponent(msg);
     }
 
     // ─── AVIS PRODUIT ───

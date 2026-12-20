@@ -165,3 +165,21 @@ img.ava{object-fit:cover;border-radius:50%}
 .item{background:transparent}
 header{background:var(--hdr)}
 .reqb{text-align:left;width:100%}
+
+/* Images, vocaux : style WhatsApp */
+.mb.mi{padding:3px;position:relative;overflow:hidden}.mb.mi img,.mb.mi video{border-radius:12px;display:block;max-width:240px;max-height:340px;object-fit:cover}
+.mb.mi small{position:absolute;right:9px;bottom:7px;background:rgba(0,0,0,.5);color:#fff!important;border-radius:10px;padding:1px 7px;opacity:1}
+.mb.mi.me small.rd{color:#9fd8ff!important}
+.vn{display:flex;align-items:center;gap:10px;min-width:236px;padding:2px 0 4px}
+.vnp{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;color:inherit}
+.vnb{flex:1;min-width:0}.vnw{display:flex;align-items:center;gap:2px;height:26px;position:relative}
+.vnw i{flex:1;min-width:2px;border-radius:2px;background:currentColor;opacity:.35}
+.vnw i:nth-child(-n+0){opacity:1}
+.vnw{--n:34}
+.vnt{display:block;font-size:11px;opacity:.75;margin-top:1px}
+.vna{position:relative;flex:none;width:40px;height:40px}.vna .ava{width:40px!important;height:40px!important}
+.vnm{position:absolute;right:-4px;bottom:-2px;width:18px;height:18px;border-radius:50%;background:var(--acct);color:#fff;display:grid;place-items:center}
+.vns{display:none;position:absolute;right:56px;top:-2px;font-size:11px;font-weight:700;background:rgba(0,0,0,.35);color:#fff;border-radius:10px;padding:1px 7px}.vn.pl .vns{display:block}.vn{position:relative}
+.instb{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}.instb .b{flex:1;min-width:0}.instb small{display:block;color:var(--mut)}
+.instA{margin:10px 0}.instA .btn{width:100%}
+.ppl{display:flex;align-items:center;gap:12px;padding:8px 4px}.ppl .b{flex:1;min-width:0}.ppl small{display:block;color:var(--mut)}

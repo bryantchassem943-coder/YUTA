@@ -1,22 +1,30 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script>try{var t=localStorage.getItem("lamello_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin KYC - NovaHub</title>
 <style>
   :root{
-    --brand:#FF704F;--brand2:#8B5CF6;
-    --bg:#F5F7FB;--card:#ffffff;--text:#1a1a1a;--text-light:#6b7280;
-    --border:#E5E7EB;--green:#10B981;--red:#EF4444;
-    --shadow-md:0 8px 24px rgba(0,0,0,0.12);
+    --brand:#7a2ff0;--brand2:#5a2be0;
+    --bg:#F4F1FC;--card:#ffffff;--text:#17112E;--text-light:#6A6490;
+    --border:#E5DEF5;--green:#10B981;--red:#EF4444;--amber:#F59E0B;
+    --shadow-md:0 8px 24px rgba(0,0,0,0.12);color-scheme:light;
   }
+  :root[data-theme=dark]{--brand:#8b3dff;--bg:#05050a;--card:#13131c;--text:#F4F1FF;--text-light:#9a95bd;--border:#26233a;color-scheme:dark}
+  @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--brand:#8b3dff;--bg:#05050a;--card:#13131c;--text:#F4F1FF;--text-light:#9a95bd;--border:#26233a;color-scheme:dark}}
+  .ai{margin:10px 0;padding:10px 12px;border-radius:12px;border:1px solid var(--border);font-size:13px}
+  .ai b{display:block;margin-bottom:4px}.ai.approve{border-color:var(--green)}.ai.reject{border-color:var(--red)}.ai.review{border-color:var(--amber)}
+  .ai ul{margin:4px 0 0 18px}.ai small{color:var(--text-light)}
+  .rec{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}.rec small{display:block;color:var(--text-light)}
+  h2.sec{margin:34px 0 10px;font-size:16px}
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);padding:24px}
   .header{display:flex;align-items:center;gap:12px;margin-bottom:24px}
   .header h1{font-size:22px;font-weight:800}
   .header .logo{font-weight:900;font-size:20px}
-  .logo span{color:var(--brand)}  
+  .logo span{color:var(--brand)}
   .count-badge{background:var(--brand);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px}
   #denied{display:none;text-align:center;padding:80px 20px;color:var(--text-light)}
   #loading{text-align:center;padding:60px;color:var(--text-light)}
@@ -57,6 +65,7 @@
   <div id="empty">Aucune demande en attente pour le moment.</div>
   <div class="grid" id="grid"></div>
 
+  <h2 class="sec">Dernières décisions (IA et administrateur)</h2><div id="recent"></div>
   <div id="toast"></div>
 
 <script>
@@ -111,16 +120,42 @@ function renderGrid(subs) {
         <div class="field"><span>Numéro de pièce</span><span>${escapeHtml(s.idNumber)}</span></div>
         <div class="field"><span>Date de naissance</span><span>${s.dateOfBirth || '-'}</span></div>
         <div class="field"><span>Soumis le</span><span>${new Date(s.createdAt).toLocaleString('fr-FR')}</span></div>
+        ${aiBox(s)}
         <textarea id="note-${s.id}" placeholder="Note (optionnel, visible si refusé)"></textarea>
         <div class="actions">
           <button class="btn btn-approve" onclick="review(${s.id}, 'approved')">Approuver</button>
           <button class="btn btn-reject" onclick="review(${s.id}, 'rejected')">Refuser</button>
+          <button class="btn" style="background:var(--card);border:1px solid var(--border);color:var(--text)" onclick="reanalyze(${s.id})">Relancer l’IA</button>
         </div>
       </div>
     </div>
   `).join('');
 }
 
+const AIL = { approve: 'L’IA conseille : approuver', reject: 'L’IA conseille : refuser', review: 'L’IA hésite : à toi de décider' };
+function aiBox(s) {
+  if (!s.aiDecision) return '<div class="ai review"><b>Analyse de l’IA en cours…</b><small>Recharge la page dans un instant.</small></div>';
+  const e = s.aiExtracted || {}, r = String(s.aiReasons || '').split(' | ').filter(Boolean);
+  return `<div class="ai ${escapeHtml(s.aiDecision)}"><b>${AIL[s.aiDecision] || 'Analyse de l’IA'} ${s.aiConfidence != null ? '(confiance ' + Math.round(s.aiConfidence * 100) + ' %)' : ''}</b>
+    <ul>${r.map(x => '<li>' + escapeHtml(x) + '</li>').join('')}</ul>
+    <small>Lu sur la pièce : ${escapeHtml(e.fullName || '-')} · né(e) le ${escapeHtml(e.dateOfBirth || '-')} · n° ${escapeHtml(e.idNumber || '-')} · expire ${escapeHtml(e.expiryDate || '-')}</small></div>`;
+}
+async function reanalyze(id) {
+  const b = document.querySelectorAll(`#card-${id} button`); b.forEach(x => x.disabled = true);
+  try {
+    const res = await fetch(API + '/kyc/' + id + '/reanalyze', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token } });
+    const d = await res.json();
+    showToast(d.success ? 'IA : ' + d.data.decision : (d.message || 'Échec'));
+    setTimeout(() => location.reload(), 900);
+  } catch (e) { showToast('Erreur de connexion'); b.forEach(x => x.disabled = false); }
+}
+async function loadRecent() {
+  try {
+    const d = await (await fetch(API + '/kyc/recent', { headers: { 'Authorization': 'Bearer ' + token } })).json();
+    if (!d.success) return;
+    document.getElementById('recent').innerHTML = d.data.submissions.map(s => `<div class="rec"><div><b>${escapeHtml(s.fullName)}</b><small>${escapeHtml(s.email)} · ${s.reviewedBy ? 'décidé par un administrateur' : 'décidé par l’IA'}${s.aiReasons ? ' · ' + escapeHtml(s.aiReasons) : ''}</small></div><div>${s.status === 'approved' ? 'Approuvé' : 'Refusé'}</div></div>`).join('') || '<p style="color:var(--text-light)">Aucune décision pour le moment.</p>';
+  } catch (e) {}
+}
 function escapeHtml(str) {
   if (str === null || str === undefined) return '';
   return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -153,7 +188,7 @@ async function review(id, status) {
   }
 }
 
-loadPending();
+loadPending();loadRecent();
 </script>
 </body>
 </html>

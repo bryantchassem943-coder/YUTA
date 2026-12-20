@@ -51,7 +51,8 @@ h+=r.map(row).join('');
 if(!r.length){h+=q?'<p class="empty">Aucun résultat</p>':arch?'<p class="empty">Aucune discussion archivée</p>':filter==='unread'?'<p class="empty">Aucune discussion non lue</p>':filter==='fav'?'<p class="empty">Aucun favori pour le moment.<br>Appuie longuement sur une discussion pour l’ajouter.</p>':filter==='group'?'<p class="empty">Tu n’es dans aucun groupe pour le moment.</p>':''}
 if(!q&&filter==='all'&&!arch&&!convs.length&&!(groupsList||[]).length)h+='<p class="empty">Aucune conversation pour le moment.<br>Cherche un contact ci-dessus, ou invite tes amis depuis le menu.</p>';
 $('list').innerHTML=h;
-const u=live.filter(x=>!f(x).muted).reduce((a,x)=>a+x.u,0);$('nb').hidden=!u;$('nb').textContent=u>99?'99+':u}
+const u=live.filter(x=>!f(x).muted).reduce((a,x)=>a+x.u,0);$('nb').hidden=!u;$('nb').textContent=u>99?'99+':u;
+try{document.title=(u?'('+(u>99?'99+':u)+') ':'')+'Lifetime';if(navigator.setAppBadge){u?navigator.setAppBadge(u):navigator.clearAppBadge()}}catch(e){}}
 /* Interactions */
 const rowOf=e=>e.target.closest('.cr');
 const open=r=>{const[k,id]=r.dataset.pk.split(':');menu(k,+id,r.dataset.n)};

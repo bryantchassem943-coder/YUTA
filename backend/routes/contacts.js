@@ -18,9 +18,27 @@ router.get('/', verifyToken, asyncHandler(async (req, res) => {
   const me = req.user.userId;
   const contacts = await db.manyOrNone(`SELECT ${PUB} FROM contacts c JOIN users u ON u.id = c.contact_id WHERE c.user_id = $1 ORDER BY u.first_name LIMIT 500`, [me]);
   const requests = await db.manyOrNone(
-    `SELECT r.id, r.note, r.created_at AS "createdAt", ${PUB} FROM contact_requests r JOIN users u ON u.id = r.from_id
+    `SELECT r.id AS "requestId", r.note, r.created_at AS "createdAt", ${PUB} FROM contact_requests r JOIN users u ON u.id = r.from_id
      WHERE r.to_id = $1 AND r.status = 'pending' ORDER BY r.created_at DESC LIMIT 50`, [me]);
   res.json({ success: true, data: { contacts, requests } });
+}));
+
+// Annuaire : personnes qui ont choisi d'être trouvées, et vendeurs
+router.get('/people', verifyToken, asyncHandler(async (req, res) => {
+  const me = req.user.userId, q = String(req.query.q || '').trim().slice(0, 40).replace(/[\\%_]/g, m => '\\' + m);
+  if (q.length > 0 && q.length < 3) return res.json({ success: true, data: [] });
+  const rows = await db.manyOrNone(
+    `SELECT ${PUB}, EXISTS (SELECT 1 FROM shops s WHERE s.user_id = u.id) AS seller,
+            EXISTS (SELECT 1 FROM contacts c WHERE c.user_id = $1 AND c.contact_id = u.id) AS contact,
+            EXISTS (SELECT 1 FROM contact_requests r WHERE r.from_id = $1 AND r.to_id = u.id AND r.status = 'pending') AS pending,
+            (u.dm_policy = 'everyone') AS open
+       FROM users u
+      WHERE u.id <> $1
+        AND (u.discoverable = true OR EXISTS (SELECT 1 FROM shops s WHERE s.user_id = u.id))
+        AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = u.id AND b.blocked_id = $1) OR (b.blocker_id = $1 AND b.blocked_id = u.id))
+        AND ($2 = '' OR (u.first_name || ' ' || COALESCE(u.last_name, '')) ILIKE '%' || $2 || '%')
+      ORDER BY u.id DESC LIMIT 40`, [me, q]);
+  res.json({ success: true, data: rows.map(r => ({ ...r, canWrite: r.contact || r.seller || r.open })) });
 }));
 
 // Ajouter quelqu'un avec son numéro : connaître le numéro suffit

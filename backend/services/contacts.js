@@ -18,9 +18,10 @@ export async function canMessage(from, to) {
        EXISTS (SELECT 1 FROM user_blocks WHERE blocker_id = $1 AND blocked_id = $2) AS i_blocked,
        EXISTS (SELECT 1 FROM contacts WHERE (user_id = $1 AND contact_id = $2) OR (user_id = $2 AND contact_id = $1)) AS contact,
        EXISTS (SELECT 1 FROM messages WHERE sender_id = $2 AND receiver_id = $1) AS replied,
-       EXISTS (SELECT 1 FROM shops WHERE user_id = $2) AS seller`, [from, to]);
+       EXISTS (SELECT 1 FROM shops WHERE user_id = $2) AS seller,
+       EXISTS (SELECT 1 FROM users WHERE id = $2 AND dm_policy = 'everyone') AS open`, [from, to]);
   if (r.blocked || r.i_blocked) return { ok: false, reason: 'blocked' };
-  if (r.contact || r.replied || r.seller || staff().has(to)) return { ok: true };
+  if (r.contact || r.replied || r.seller || r.open || staff().has(to)) return { ok: true };
   return { ok: false, reason: 'not_contact' };
 }
 

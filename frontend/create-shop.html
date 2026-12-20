@@ -11,20 +11,20 @@
     .navbar { background: rgba(255,255,255,0.04); border-bottom: 1px solid rgba(255,255,255,0.08); padding: 14px 0; position: fixed; top: 0; left: 0; right: 0; z-index: 100; backdrop-filter: blur(12px); }
     .nav-inner { max-width: 1200px; margin: 0 auto; padding: 0 28px; display: flex; justify-content: space-between; align-items: center; }
     .logo { display: flex; align-items: center; gap: 9px; text-decoration: none; font-weight: 800; font-size: 18px; }
-    .logo-box { width: 34px; height: 34px; background: linear-gradient(135deg, #FF704F, #8B5CF6); border-radius: 9px; display: flex; align-items: center; justify-content: center; }
+    .logo-box { width: 34px; height: 34px; background: linear-gradient(135deg, #8b3dff, #8B5CF6); border-radius: 9px; display: flex; align-items: center; justify-content: center; }
     .logo-name { color: #fff; }
-    .logo-name em { color: #FF704F; font-style: normal; }
+    .logo-name em { color: #8b3dff; font-style: normal; }
     .nav-login { font-size: 13px; color: rgba(255,255,255,0.55); display: flex; align-items: center; gap: 7px; }
-    .nav-login-link { color: #FF704F; font-weight: 700; text-decoration: none; cursor: pointer; }
+    .nav-login-link { color: #8b3dff; font-weight: 700; text-decoration: none; cursor: pointer; }
     .split-layout { display: flex; min-height: 100vh; padding-top: 62px; }
     .left-panel { width: 42%; min-width: 360px; background: linear-gradient(160deg, #1a2a4a 0%, #0f1e3a 60%, #12103a 100%); padding: 60px 48px; display: flex; flex-direction: column; justify-content: center; position: sticky; top: 62px; height: calc(100vh - 62px); overflow: hidden; }
-    .left-panel::before { content: ''; position: absolute; width: 500px; height: 500px; background: radial-gradient(circle, rgba(255,112,79,0.12) 0%, transparent 65%); border-radius: 50%; top: -150px; right: -180px; }
+    .left-panel::before { content: ''; position: absolute; width: 500px; height: 500px; background: radial-gradient(circle, rgba(139,61,255,0.12) 0%, transparent 65%); border-radius: 50%; top: -150px; right: -180px; }
     .left-panel::after { content: ''; position: absolute; width: 350px; height: 350px; background: radial-gradient(circle, rgba(139,92,246,0.1) 0%, transparent 65%); border-radius: 50%; bottom: -100px; left: -100px; }
     .left-content { position: relative; z-index: 2; }
     .step-indicator { display: flex; align-items: center; margin-bottom: 48px; }
     .step-dot { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; transition: all .4s ease; }
     .step-dot.done { background: #10B981; color: #fff; }
-    .step-dot.active { background: #FF704F; color: #fff; box-shadow: 0 0 0 4px rgba(255,112,79,0.25); }
+    .step-dot.active { background: #8b3dff; color: #fff; box-shadow: 0 0 0 4px rgba(139,61,255,0.25); }
     .step-dot.pending { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.3); border: 1.5px solid rgba(255,255,255,0.12); }
     .step-line { width: 40px; height: 2px; background: rgba(255,255,255,0.1); transition: background .4s ease; }
     .step-line.done { background: #10B981; }
@@ -41,7 +41,7 @@
     .screen { display: none; }
     .screen.active { display: block; }
     .step-header { margin-bottom: 28px; }
-    .step-eyebrow { font-size: 11px; font-weight: 800; color: #FF704F; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 6px; }
+    .step-eyebrow { font-size: 11px; font-weight: 800; color: #8b3dff; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 6px; }
     .step-title { font-size: 22px; font-weight: 900; color: #111; line-height: 1.25; letter-spacing: -0.3px; }
     .step-desc { font-size: 13px; color: #888; margin-top: 6px; line-height: 1.55; }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -49,16 +49,16 @@
     .form-group label { display: block; font-size: 11px; font-weight: 800; color: #444; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.6px; }
     .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px 14px; border: 1.5px solid #e8e8e8; border-radius: 10px; font-family: inherit; font-size: 14px; color: #222; background: #fff; outline: none; transition: all .2s; }
     .form-group textarea { resize: vertical; min-height: 90px; }
-    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #FF704F; box-shadow: 0 0 0 3px rgba(255,112,79,0.08); }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #8b3dff; box-shadow: 0 0 0 3px rgba(139,61,255,0.08); }
     .input-wrap { position: relative; display: flex; align-items: center; }
     .input-wrap input { padding-right: 54px; }
     .input-btn { position: absolute; right: 10px; background: none; border: none; cursor: pointer; font-size: 11px; font-weight: 800; color: #aaa; padding: 4px 6px; font-family: inherit; letter-spacing: 0.3px; }
-    .input-btn:hover { color: #FF704F; }
+    .input-btn:hover { color: #8b3dff; }
     .phone-row { display: flex; gap: 0; }
     .country-code { flex-shrink: 0; padding: 12px 10px 12px 14px; border: 1.5px solid #e8e8e8; border-right: none; border-radius: 10px 0 0 10px; font-family: inherit; font-size: 13px; font-weight: 700; color: #333; background: #f5f5f5; outline: none; cursor: pointer; transition: all .2s; appearance: none; -webkit-appearance: none; width: auto; min-width: 80px; max-width: 110px; }
-    .country-code:focus { border-color: #FF704F; box-shadow: 0 0 0 3px rgba(255,112,79,0.08); }
+    .country-code:focus { border-color: #8b3dff; box-shadow: 0 0 0 3px rgba(139,61,255,0.08); }
     .phone-row .phone-num { flex: 1; padding: 12px 14px; border: 1.5px solid #e8e8e8; border-radius: 0 10px 10px 0; font-family: inherit; font-size: 14px; color: #222; background: #fff; outline: none; transition: all .2s; min-width: 0; }
-    .phone-row .phone-num:focus { border-color: #FF704F; box-shadow: 0 0 0 3px rgba(255,112,79,0.08); }
+    .phone-row .phone-num:focus { border-color: #8b3dff; box-shadow: 0 0 0 3px rgba(139,61,255,0.08); }
     .pwd-reqs { background: #fafafa; border: 1px solid #f0f0f0; border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
     .pwd-reqs div { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #999; margin-bottom: 4px; }
     .pwd-reqs div:last-child { margin-bottom: 0; }
@@ -66,9 +66,9 @@
     .req-dot.done { background: #10B981; }
     .req-dot.done::after { content: '✓'; }
     .checkbox-group { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 20px; margin-top: 4px; }
-    .checkbox-group input[type="checkbox"] { width: 17px; height: 17px; cursor: pointer; accent-color: #FF704F; flex-shrink: 0; margin-top: 2px; }
+    .checkbox-group input[type="checkbox"] { width: 17px; height: 17px; cursor: pointer; accent-color: #8b3dff; flex-shrink: 0; margin-top: 2px; }
     .checkbox-group label { font-size: 12px; color: #777; cursor: pointer; line-height: 1.55; text-transform: none; letter-spacing: normal; font-weight: 500; }
-    .checkbox-group label a { color: #FF704F; text-decoration: none; font-weight: 700; }
+    .checkbox-group label a { color: #8b3dff; text-decoration: none; font-weight: 700; }
     .btn-primary { width: 100%; padding: 15px; background: #FDB913; color: #000; border: none; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit; transition: all .25s ease; box-shadow: 0 4px 18px rgba(253,185,19,0.32); }
     .btn-primary:hover { background: #f5a500; box-shadow: 0 6px 26px rgba(253,185,19,0.48); transform: translateY(-2px); }
     .btn-primary:active { transform: translateY(0); }
@@ -81,13 +81,13 @@
     .sms-info-text strong { font-weight: 700; }
     .otp-row { display: flex; gap: 10px; justify-content: center; margin: 20px 0; }
     .otp-input { width: 52px; height: 60px; text-align: center; font-size: 24px; font-weight: 800; color: #111; border: 2px solid #e8e8e8; border-radius: 12px; outline: none; transition: all .2s; font-family: inherit; background: #fff; }
-    .otp-input:focus { border-color: #FF704F; box-shadow: 0 0 0 3px rgba(255,112,79,0.1); }
-    .otp-input.filled { border-color: #FF704F; color: #FF704F; }
+    .otp-input:focus { border-color: #8b3dff; box-shadow: 0 0 0 3px rgba(139,61,255,0.1); }
+    .otp-input.filled { border-color: #8b3dff; color: #8b3dff; }
     .resend-row { text-align: center; font-size: 12px; color: #aaa; margin-top: 4px; }
-    .resend-btn { background: none; border: none; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 700; color: #FF704F; padding: 0; }
+    .resend-btn { background: none; border: none; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 700; color: #8b3dff; padding: 0; }
     .resend-btn:disabled { color: #ccc; cursor: not-allowed; }
     .shop-preview { background: linear-gradient(135deg, #1a2a4a, #0f1e3a); border-radius: 14px; padding: 18px 20px; margin-bottom: 20px; display: flex; align-items: center; gap: 14px; }
-    .shop-avatar { width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, #FF704F, #8B5CF6); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: #fff; flex-shrink: 0; transition: all .3s; }
+    .shop-avatar { width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, #8b3dff, #8B5CF6); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: #fff; flex-shrink: 0; transition: all .3s; }
     .shop-preview-info strong { display: block; font-size: 15px; font-weight: 800; color: #fff; }
     .shop-preview-info span { font-size: 12px; color: rgba(255,255,255,0.45); }
     .preview-badge { margin-left: auto; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: #10B981; font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 20px; letter-spacing: 0.5px; text-transform: uppercase; }
@@ -101,12 +101,12 @@
     .divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: #ccc; font-size: 11px; font-weight: 700; }
     .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #f0f0f0; }
     .form-footer { text-align: center; font-size: 12px; color: #aaa; margin-top: 18px; line-height: 1.6; }
-    .form-footer a { color: #FF704F; text-decoration: none; font-weight: 700; }
+    .form-footer a { color: #8b3dff; text-decoration: none; font-weight: 700; }
     .login-toggle { display: flex; gap: 8px; margin-bottom: 16px; }
     .login-toggle-btn { flex: 1; padding: 9px 0; border: 1.5px solid #e8e8e8; border-radius: 8px; background: #fff; font-family: inherit; font-size: 12px; font-weight: 700; color: #aaa; cursor: pointer; transition: all .2s; }
-    .login-toggle-btn.active { border-color: #FF704F; color: #FF704F; background: #fff5fa; }
+    .login-toggle-btn.active { border-color: #8b3dff; color: #8b3dff; background: #fff5fa; }
     .forgot-link { text-align: right; margin-top: -8px; margin-bottom: 14px; }
-    .forgot-link a { font-size: 12px; color: #FF704F; text-decoration: none; font-weight: 700; }
+    .forgot-link a { font-size: 12px; color: #8b3dff; text-decoration: none; font-weight: 700; }
     .success-screen { text-align: center; padding: 20px 0; }
     .success-icon { width: 72px; height: 72px; background: linear-gradient(135deg, #10B981, #059669); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 32px; }
     .success-title { font-size: 22px; font-weight: 900; color: #111; margin-bottom: 10px; }
@@ -320,7 +320,7 @@
             <div class="form-group">
               <label>Couleur de votre boutique</label>
               <div class="color-picker-row">
-                <div class="color-swatch selected" style="background:#FF704F" data-color="#FF704F" onclick="selectColor(this)"></div>
+                <div class="color-swatch selected" style="background:#8b3dff" data-color="#8b3dff" onclick="selectColor(this)"></div>
                 <div class="color-swatch" style="background:#8B5CF6" data-color="#8B5CF6" onclick="selectColor(this)"></div>
                 <div class="color-swatch" style="background:#F97316" data-color="#F97316" onclick="selectColor(this)"></div>
                 <div class="color-swatch" style="background:#10B981" data-color="#10B981" onclick="selectColor(this)"></div>
@@ -385,7 +385,7 @@
     const API = '/api';
     let currentStep = 1;
     let loginMode = 'email';
-    let shopColor = '#FF704F';
+    let shopColor = '#8b3dff';
     let countdownTimer = null;
 
     // Stockage temporaire des données étape 1

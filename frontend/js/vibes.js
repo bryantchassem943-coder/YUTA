@@ -157,15 +157,27 @@ async function openPost(id){try{const d=await(await fetch('/api/videos/'+id,{hea
 
 /* ================= Onglet Vibes ================= */
 function toggleSound(){sound=!sound;try{localStorage.setItem('lamello_vsound',sound?'1':'0')}catch(e){}document.querySelectorAll('[data-v="snd"]').forEach(b=>b.innerHTML=sndIcon());document.querySelectorAll('.vv').forEach(v=>v.muted=!sound)}
-function build(){const sec=$('v-vibes');sec.innerHTML=`<div class="vsl" id="vsl"></div><div class="vtop"><div class="vtabs"><button data-m="following">Abonnements</button><button data-m="foryou">Pour toi</button></div><div class="vtr"><button data-v="snd" aria-label="Son"></button><button data-v="menu" aria-label="Publier et plus">${ic('more',24)}</button></div>
+function build(){const sec=$('v-vibes');sec.innerHTML=`<div class="vsl" id="vsl"></div><div class="vtop"><div class="vtabs"><button data-m="following">Abonnements</button><button data-m="foryou">Pour toi</button></div><div class="vtr"><button data-v="search" aria-label="Rechercher">${ic('search',24)}</button><button data-v="snd" aria-label="Son"></button><button data-v="menu" aria-label="Publier et plus">${ic('more',24)}</button></div>
 <div class="vkind"><button data-k="">Tout</button><button data-k="video">Vidéos</button><button data-k="image">Photos</button><button class="vtagc" id="vtgc" hidden></button></div></div><div class="vnv"><button data-n="-1" aria-label="Précédent">${ic('chevu',26)}</button><button data-n="1" aria-label="Suivant">${ic('chevd',26)}</button></div>`;
 sec.querySelector('.vnv').addEventListener('click',e=>{const n=e.target.closest('[data-n]');n&&main&&main.next(+n.dataset.n)});
 sec.querySelector('.vtop').addEventListener('click',e=>{const m=e.target.closest('[data-m]'),k=e.target.closest('[data-k]'),v=e.target.closest('[data-v]');
 if(m){if(mode===m.dataset.m)return remount();mode=m.dataset.m;return remount()}
 if(k){if(kind===k.dataset.k)return;kind=k.dataset.k;return remount()}
 if(e.target.closest('#vtgc')){tag='';return remount()}
+if(v&&v.dataset.v==='search')return openSearch();
 if(v&&v.dataset.v==='snd'){toggleSound();return}
 if(v&&v.dataset.v==='menu')menu()});built=true}
+function openSearch(){let tab='video',items=[],tm=0;
+sheet(`<h2>Rechercher</h2><input id="vq" placeholder="Mot, légende, #hashtag ou créateur" autocomplete="off" style="margin:10px 0 8px"><div class="vkind" id="vsk" style="position:static;padding:0 0 8px"><button data-t="video" class="on">Vidéos</button><button data-t="image">Photos</button><button data-t="people">Personnes</button></div><div id="vsr"><p class="mut" style="padding:8px 2px">Tape au moins 2 lettres. Astuce : écris #mot pour voir un hashtag.</p></div>`);
+const go=async()=>{const q=$('vq').value.trim(),r=$('vsr');if(q.length<2){r.className='';r.innerHTML='<p class="mut" style="padding:8px 2px">Tape au moins 2 lettres. Astuce : écris #mot pour voir un hashtag.</p>';return}
+if(q[0]==='#'&&q.length>2){closeSheet();return setTag(q)}
+r.className='';r.innerHTML='<p class="mut" style="padding:8px 2px">Recherche…</p>';
+try{if(tab==='people'){const d=(await(await fetch('/api/contacts/people?q='+encodeURIComponent(q),{headers:hdr()})).json()).data||[];r.innerHTML=d.length?d.map(u=>`<button class="row" data-u="${u.id}" style="width:100%;text-align:left">${ava(u.id,nameOf(u),u.avatar,44,true)}<div class="b"><b>${E(nameOf(u))}</b><small>${u.seller?'Vendeur':'Sur Lifetime'}</small></div></button>`).join(''):'<p class="mut" style="padding:8px 2px">Aucune personne trouvée.</p>';return}
+const d=(await(await fetch('/api/videos/search?q='+encodeURIComponent(q)+'&kind='+tab,{headers:hdr()})).json()).data||[];items=d.filter(p=>CLOUD(p.url));
+r.className='gtg';r.style.cssText='max-height:52vh;overflow:auto';r.innerHTML=items.length?items.map((p,k)=>`<button class="gtl" data-i="${k}"><img loading="lazy" src="${E(thumb(p))}" alt="">${p.kind==='video'?`<span class="gtm">${ic('play',14,true)} ${fmtN(p.views)}</span>`:''}</button>`).join(''):'<p class="mut" style="padding:8px 2px;grid-column:1/-1">Rien trouvé.</p>'}catch(e){r.innerHTML='<p class="mut" style="padding:8px 2px">Connexion indisponible.</p>'}};
+$('vq').oninput=()=>{clearTimeout(tm);tm=setTimeout(go,350)};$('vq').focus();
+$('vsk').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;$('vsk').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));go()};
+$('vsr').onclick=e=>{const g=e.target.closest('[data-i]'),u=e.target.closest('[data-u]');if(g){const k=+g.dataset.i;closeSheet();openViewer(items.slice(),k,{mode:'single'})}else if(u){closeSheet();openCreator(+u.dataset.u)}}}
 function menu(){sheet(`<h2>Vibes</h2><div class="grp" style="margin-top:10px"><button class="item" id="mvv">${ic('video',22)}<span>Publier une vidéo</span></button><button class="item" id="mvi">${ic('image',22)}<span>Publier une photo</span></button><button class="item" id="mvs">${ic('bookmark',22)}<span>Mes enregistrés</span></button><button class="item" id="mvm">${ic('user',22)}<span>Mes publications</span></button></div><p class="mut" style="font-size:13px;margin-top:4px">Les publications sont visibles par tout le monde.</p>`);
 $('mvv').onclick=()=>{closeSheet();pick('video')};$('mvi').onclick=()=>{closeSheet();pick('image')};$('mvs').onclick=()=>{closeSheet();openSaved()};$('mvm').onclick=()=>{closeSheet();openCreator(me.id)}}
 function setTag(t){tag=t;mode='foryou';if($('v-vibes').hidden)show('vibes');else remount()}

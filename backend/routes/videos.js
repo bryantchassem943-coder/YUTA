@@ -99,6 +99,19 @@ router.get('/feed', verifyToken, asyncHandler(async (req, res) => {
   res.json({ success: true, data: post(rows) });
 }));
 
+// Recherche : légende, hashtag ou nom du créateur
+router.get('/search', verifyToken, asyncHandler(async (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 60);
+  if (q.length < 2) return res.json({ success: true, data: [] });
+  const kind = ['video', 'image'].includes(req.query.kind) ? req.query.kind : null;
+  const params = [req.user.userId, '%' + q.replace(/[\\%_]/g, '\\$&') + '%'];
+  let sql = `SELECT ${POST} FROM videos v JOIN users u ON u.id = v.user_id
+              WHERE v.is_active AND (v.caption ILIKE $2 OR (u.first_name || ' ' || COALESCE(u.last_name, '')) ILIKE $2)`;
+  if (kind) { params.push(kind); sql += ' AND v.kind = $3'; }
+  sql += ' ORDER BY v.views DESC, v.created_at DESC LIMIT 30';
+  res.json({ success: true, data: await db.manyOrNone(sql, params) });
+}));
+
 // Ancien fil chronologique (clients non mis à jour)
 router.get('/', verifyToken, asyncHandler(async (req, res) => {
   const limit = 10, page = Math.max(1, parseInt(req.query.page) || 1);

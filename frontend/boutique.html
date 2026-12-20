@@ -1,29 +1,32 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script>try{var t=localStorage.getItem("lamello_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Boutique - NovaHub</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <style>
   :root{
-    --brand:#FF704F;--brand2:#8B5CF6;
-    --bg:#F5F7FB;--card:#ffffff;--text:#1a1a1a;--text-light:#6b7280;
-    --border:#E5E7EB;--border-light:#EEF0F4;--red:#EF4444;
+    --brand:#7a2ff0;--brand2:#5a2be0;
+    --bg:#F4F1FC;--card:#ffffff;--text:#17112E;--text-light:#6A6490;
+    --border:#E5DEF5;--border-light:#EFEAFA;--red:#EF4444;color-scheme:light;
     --shadow-sm:0 2px 8px rgba(0,0,0,0.06);--shadow-lg:0 12px 28px rgba(0,0,0,0.12);
     --transition:all 0.25s ease;
   }
+  :root[data-theme=dark]{--brand:#8b3dff;--bg:#05050a;--card:#13131c;--text:#F4F1FF;--text-light:#9a95bd;--border:#26233a;--border-light:#1d1b2e;--shadow-sm:none;color-scheme:dark}
+  @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--brand:#8b3dff;--bg:#05050a;--card:#13131c;--text:#F4F1FF;--text-light:#9a95bd;--border:#26233a;--border-light:#1d1b2e;--shadow-sm:none;color-scheme:dark}}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:'Inter',-apple-system,sans-serif;background:#fff;color:var(--text)}
+  body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text)}
 
-  .storefront-header{background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+  .storefront-header{background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
   .storefront-header-top{max-width:1400px;margin:0 auto;padding:18px 30px;display:flex;align-items:center;gap:20px}
   .storefront-logo{font-size:22px;font-weight:900;color:var(--text)}
   .storefront-logo span{color:var(--brand)}
   .storefront-nav{display:flex;align-items:center;gap:28px;margin-left:auto}
   .storefront-nav a{text-decoration:none;color:var(--text);font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px;transition:var(--transition)}
   .storefront-nav a:hover{color:var(--brand)}
-  .storefront-cart{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--border);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:var(--transition);position:relative}
+  .storefront-cart{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--border);background:var(--card);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:var(--transition);position:relative}
   .storefront-cart:hover{border-color:var(--brand);background:var(--bg)}
   .storefront-cart i{color:var(--brand)}
   .cart-badge{position:absolute;top:6px;right:6px;width:20px;height:20px;background:var(--red);color:#fff;border-radius:50%;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff}
@@ -63,10 +66,10 @@
 
   .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:999;display:none;align-items:center;justify-content:center;padding:16px}
   .modal-overlay.open{display:flex}
-  .modal{background:#fff;border-radius:18px;max-width:440px;width:100%;max-height:88vh;overflow-y:auto;padding:28px}
+  .modal{background:var(--card);border-radius:18px;max-width:440px;width:100%;max-height:88vh;overflow-y:auto;padding:28px}
   .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
   .modal-title{font-size:18px;font-weight:800}
-  .modal-close{width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+  .modal-close{width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
   .form-group{margin-bottom:14px}
   .form-group label{display:block;font-size:12px;font-weight:700;margin-bottom:6px;color:var(--text-light)}
   .form-group input,.form-group textarea{width:100%;padding:11px 14px;border-radius:10px;border:1.5px solid var(--border);font-family:inherit;font-size:13px;outline:none}
@@ -74,7 +77,7 @@
   .btn-primary{width:100%;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
   .mtabs{display:flex;gap:8px;margin-bottom:18px;background:var(--bg);border-radius:10px;padding:4px}
   .mtab{flex:1;padding:9px;border:none;background:none;border-radius:8px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--text-light)}
-  .mtab.active{background:#fff;color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,0.08)}
+  .mtab.active{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,0.08)}
   .tab-pane{display:none}
   .tab-pane.active{display:block}
 
@@ -84,7 +87,7 @@
   .cart-line-name{font-size:13px;font-weight:700;margin-bottom:4px}
   .cart-line-price{font-size:13px;color:var(--brand);font-weight:800}
   .qty-ctrl{display:flex;align-items:center;gap:8px;margin-top:6px}
-  .qty-btn{width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center}
+  .qty-btn{width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center}
   .remove-line{color:var(--red);font-size:11px;font-weight:700;cursor:pointer;text-decoration:underline;margin-left:auto}
 
   .order-card{background:var(--bg);border-radius:12px;padding:16px;margin-bottom:12px}
@@ -100,12 +103,12 @@
   .pd-price-old{font-size:14px;color:var(--text-light);text-decoration:line-through;margin-left:10px}
   .pd-opt-label{font-size:12px;font-weight:800;color:var(--text-light);text-transform:uppercase;letter-spacing:0.4px;display:block;margin-bottom:10px;margin-top:20px}
   .pd-opt-list{display:flex;gap:8px;flex-wrap:wrap}
-  .pd-opt-item{padding:9px 16px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-size:13px;font-weight:700;cursor:pointer;transition:var(--transition)}
+  .pd-opt-item{padding:9px 16px;border-radius:10px;border:1.5px solid var(--border);background:var(--card);font-size:13px;font-weight:700;cursor:pointer;transition:var(--transition)}
   .pd-opt-item.active{border-color:var(--brand);background:var(--brand);color:#fff}
   .pd-qty{display:flex;align-items:center;gap:14px;margin-top:20px}
-  .pd-qty-btn{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--border);background:#fff;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+  .pd-qty-btn{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--border);background:var(--card);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
   .pd-actions{display:flex;flex-direction:column;gap:12px;margin-top:30px}
-  .pd-contact-btn{width:100%;padding:14px;border-radius:10px;border:2px solid var(--brand);background:#fff;color:var(--brand);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+  .pd-contact-btn{width:100%;padding:14px;border-radius:10px;border:2px solid var(--brand);background:var(--card);color:var(--brand);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
   @media (min-width:768px){.product-detail-grid{grid-template-columns:1fr 1fr}}
 
   .star-picker{display:flex;gap:6px;margin-bottom:14px}
@@ -633,11 +636,8 @@ window.addEventListener('popstate', function(e) {
 
 function contactShop() {
   if (!shopData) return;
-  if (!user) { showToast('Connectez-vous pour contacter ce vendeur'); openAuth(); return; }
-  let url = 'messages.html?seller=' + shopData.userId + '&sellerName=' + encodeURIComponent(shopData.name) + '&shopSlug=' + encodeURIComponent(slug);
-  if (shopData.themeColor) url += '&themeColor=' + encodeURIComponent(shopData.themeColor);
-  if (shopData.themeColor2) url += '&themeColor2=' + encodeURIComponent(shopData.themeColor2);
-  location.href = url;
+  const msg = 'Bonjour, je vous contacte depuis votre boutique « ' + shopData.name + ' ».';
+  location.href = '/?chat=' + shopData.userId + '&n=' + encodeURIComponent(shopData.name) + '&msg=' + encodeURIComponent(msg);
 }
 
 function addToCartShop(productId) {

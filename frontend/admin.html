@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script>try{var t=localStorage.getItem("lamello_theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
@@ -8,14 +9,14 @@
 <title>Lamello - Administration</title>
 <link rel="icon" href="/icons/favicon.png">
 <style>
-:root{--bg:#F3F1EB;--card:#fff;--line:#E6E2D8;--txt:#101C38;--mut:#6B7491;--acc:#FF704F;--hdr:#101C38;--ok:#1B998B;--bad:#d6452a;--sh:0 1px 3px rgba(16,28,56,.08)}
-@media(prefers-color-scheme:dark){:root{--bg:#0B1330;--card:#101C38;--line:#1D2C52;--txt:#F3F1EB;--mut:#8C97B5;--sh:none}}
+:root{--bg:#F4F1FC;--card:#fff;--line:#E5DEF5;--txt:#17112E;--mut:#6A6490;--acc:#7a2ff0;--hdr:#120b2b;--ok:#1B998B;--bad:#d6452a;--sh:0 1px 3px rgba(40,20,90,.10);color-scheme:light}
+:root[data-theme=dark]{--bg:#05050a;--card:#13131c;--line:#26233a;--txt:#F4F1FF;--mut:#9a95bd;--acc:#8b3dff;--hdr:#08080f;--sh:none;color-scheme:dark}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#05050a;--card:#13131c;--line:#26233a;--txt:#F4F1FF;--mut:#9a95bd;--acc:#8b3dff;--hdr:#08080f;--sh:none;color-scheme:dark}}
 *{box-sizing:border-box;margin:0}
 body{background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}a{color:inherit;text-decoration:none}
-header{background:var(--hdr);color:#F3F1EB;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{background:var(--hdr);color:#F4F1FF;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 header img{height:28px}header h1{font-size:17px;font-weight:700;flex:1;min-width:160px}
-header a,header button{color:#F3F1EB;font-size:14px;border:1px solid #ffffff40;border-radius:10px;padding:7px 12px}
+header a,header button{color:#F4F1FF;font-size:14px;border:1px solid #ffffff40;border-radius:10px;padding:7px 12px}
 main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
 h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:26px 0 10px;font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
@@ -31,7 +32,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)
 .tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{padding:7px 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mut);font-weight:600}.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .rep{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;display:flex;gap:14px;flex-wrap:wrap}
 .rep .pv{width:96px;height:96px;border-radius:12px;object-fit:cover;background:var(--line);flex:none}
-.rep .bd{flex:1;min-width:220px}.rep .ty{display:inline-block;background:var(--hdr);color:#F3F1EB;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-bottom:6px}
+.rep .bd{flex:1;min-width:220px}.rep .ty{display:inline-block;background:var(--hdr);color:#F4F1FF;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-bottom:6px}
 .rep p{word-break:break-word}.rep small{color:var(--mut);display:block;margin-top:4px}
 .rep .ac{display:flex;gap:8px;width:100%}.rep .ac button{padding:9px 14px;border-radius:10px;font-weight:700;font-size:14px}
 .rm{background:var(--bad);color:#fff}.ds{background:var(--bg);border:1px solid var(--line)!important}

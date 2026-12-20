@@ -9,13 +9,15 @@ const router = express.Router();
 
 // Confidentialité : présence en ligne et confirmations de lecture (réciproques, comme sur WhatsApp)
 router.get('/privacy', verifyToken, asyncHandler(async (req, res) => {
-  const p = await db.one('SELECT show_online AS "showOnline", read_receipts AS "readReceipts" FROM users WHERE id = $1', [req.user.userId]);
+  const p = await db.one('SELECT show_online AS "showOnline", read_receipts AS "readReceipts", discoverable, (dm_policy = \'everyone\') AS "dmEveryone" FROM users WHERE id = $1', [req.user.userId]);
   res.json({ success: true, data: p });
 }));
 router.put('/privacy', verifyToken, asyncHandler(async (req, res) => {
   const a = typeof req.body.showOnline === 'boolean' ? req.body.showOnline : null;
   const b = typeof req.body.readReceipts === 'boolean' ? req.body.readReceipts : null;
-  await db.none('UPDATE users SET show_online = COALESCE($1, show_online), read_receipts = COALESCE($2, read_receipts) WHERE id = $3', [a, b, req.user.userId]);
+  const c = typeof req.body.discoverable === 'boolean' ? req.body.discoverable : null;
+  const d = typeof req.body.dmEveryone === 'boolean' ? (req.body.dmEveryone ? 'everyone' : 'contacts') : null;
+  await db.none('UPDATE users SET show_online = COALESCE($1, show_online), read_receipts = COALESCE($2, read_receipts), discoverable = COALESCE($4, discoverable), dm_policy = COALESCE($5, dm_policy) WHERE id = $3', [a, b, req.user.userId, c, d]);
   res.json({ success: true });
 }));
 router.get('/presence', verifyToken, asyncHandler(async (req, res) => {
