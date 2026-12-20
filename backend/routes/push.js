@@ -3,6 +3,7 @@ import { asyncHandler, AppError } from '../middleware/errorHandler.js';
 import { verifyToken } from '../middleware/auth.js';
 import db from '../config/database.js';
 import { publicKey } from '../services/push.js';
+import { fcmTo } from '../services/fcm.js';
 
 const router = express.Router();
 
@@ -28,9 +29,11 @@ router.post('/unsubscribe', verifyToken, asyncHandler(async (req, res) => {
 router.post('/fcm', verifyToken, asyncHandler(async (req, res) => {
   const t = req.body && req.body.token;
   if (typeof t !== 'string' || t.length < 20 || t.length > 400) throw new AppError('Jeton invalide', 400);
-  await db.none(`INSERT INTO fcm_tokens (token, user_id) VALUES ($1, $2)
-    ON CONFLICT (token) DO UPDATE SET user_id = EXCLUDED.user_id`, [t, req.user.userId]);
+  const row = await db.one(`INSERT INTO fcm_tokens (token, user_id) VALUES ($1, $2)
+    ON CONFLICT (token) DO UPDATE SET user_id = EXCLUDED.user_id RETURNING (xmax = 0) AS fresh`, [t, req.user.userId]);
   res.json({ success: true });
+  // Nouvel appareil : notification de bienvenue (confirme que les notifications fonctionnent)
+  if (row.fresh) fcmTo(req.user.userId, { title: 'Lifetime', body: 'Notifications activées ✅ Tu recevras tes messages et appels ici.', tag: 'welcome', url: '/', kind: 'info' }).catch(() => {});
 }));
 
 router.post('/fcm/remove', verifyToken, asyncHandler(async (req, res) => {
