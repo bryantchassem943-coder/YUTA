@@ -26,7 +26,15 @@ jobs:
           GSJ: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
         run: |
           test -n "$GSJ" || { echo "Secret GOOGLE_SERVICES_JSON_B64 manquant"; exit 1; }
-          echo "$GSJ" | base64 -d > android/app/google-services.json
+          F=android/app/google-services.json
+          # Accepte soit le contenu brut du fichier (commence par {), soit du base64
+          if printf '%s' "$GSJ" | tr -d ' \r\n\t' | head -c1 | grep -q '{'; then
+            printf '%s' "$GSJ" > "$F"
+          else
+            printf '%s' "$GSJ" | tr -d ' \r\n\t' | base64 -d > "$F" || { echo "Secret illisible : colle le contenu complet de google-services.json"; exit 1; }
+          fi
+          python3 -c "import json,sys; d=json.load(open('$F')); assert d['client'][0]['client_info']['android_client_info']['package_name']=='com.lifetime.app'; print('google-services.json valide')" \
+            || { echo "Fichier invalide ou mauvais package"; exit 1; }
       - name: Appel écran verrouillé, permissions, icônes
         run: node scripts/patch-android.mjs
       - run: npx cap sync android
