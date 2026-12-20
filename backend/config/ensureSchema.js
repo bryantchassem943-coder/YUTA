@@ -9,7 +9,7 @@ const run = f => db.none(fs.readFileSync(path.join(dir, f), 'utf8'));
 // Applique au démarrage les migrations additives (colonnes, tables, index). Elles sont rejouables sans risque :
 // le serveur se met donc à jour tout seul, sans passer par le SQL Editor de Supabase (qui reste possible).
 export async function ensureSchema() {
-  for (const file of ['0006_privacy.sql', '0007_social.sql', '0008_contacts.sql']) {
+  for (const file of ['0006_privacy.sql', '0007_social.sql', '0008_contacts.sql', '0009_directory.sql', '0010_directory_default.sql', '0011_kyc_ai.sql', '0012_fcm.sql']) {
     try { await run(file); } catch (e) { console.error('[schema]', file, e.message); }
   }
   // Reprise des conversations existantes en contacts : une seule fois

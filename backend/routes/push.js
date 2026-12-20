@@ -25,4 +25,17 @@ router.post('/unsubscribe', verifyToken, asyncHandler(async (req, res) => {
   res.json({ success: true });
 }));
 
+router.post('/fcm', verifyToken, asyncHandler(async (req, res) => {
+  const t = req.body && req.body.token;
+  if (typeof t !== 'string' || t.length < 20 || t.length > 400) throw new AppError('Jeton invalide', 400);
+  await db.none(`INSERT INTO fcm_tokens (token, user_id) VALUES ($1, $2)
+    ON CONFLICT (token) DO UPDATE SET user_id = EXCLUDED.user_id`, [t, req.user.userId]);
+  res.json({ success: true });
+}));
+
+router.post('/fcm/remove', verifyToken, asyncHandler(async (req, res) => {
+  await db.none('DELETE FROM fcm_tokens WHERE token = $1 AND user_id = $2', [String(req.body.token || ''), req.user.userId]);
+  res.json({ success: true });
+}));
+
 export default router;

@@ -1,3 +1,4 @@
+import { fcmTo } from './fcm.js';
 import db from '../config/database.js';
 
 /* Notifications push (Web Push). Le module « web-push » et les clés VAPID sont optionnels :
@@ -20,8 +21,13 @@ async function lib() {
 export const publicKey = () => process.env.VAPID_PUBLIC_KEY || null;
 
 export async function pushTo(userId, payload, opts = {}) {
+  fcmTo(userId, payload, opts).catch(() => {});
   const w = await lib();
   if (!w) return;
+  try {
+    const r = await db.one('SELECT COUNT(*)::int AS n FROM messages WHERE receiver_id = $1 AND is_read = false AND deleted_at IS NULL', [userId]);
+    payload = { ...payload, count: r.n };
+  } catch (e) { /* le compteur est facultatif */ }
   const subs = await db.manyOrNone('SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = $1', [userId]);
   await Promise.all(subs.map(async s => {
     try {
