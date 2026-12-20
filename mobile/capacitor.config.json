@@ -1,0 +1,14 @@
+{
+  "appId": "com.lifetime.app",
+  "appName": "Lifetime",
+  "webDir": "www",
+  "server": {
+    "url": "https://yuta-zblf.onrender.com",
+    "cleartext": false,
+    "allowNavigation": ["yuta-zblf.onrender.com", "*.cloudinary.com"]
+  },
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] }
+  }
+}

@@ -1,6 +1,6 @@
 // Service worker LIFETIME : l'app s'ouvre sans connexion (coquille en cache), catalogue lisible hors ligne.
 // Jamais de cache pour l'auth, paiements, messages, commandes, KYC, assistant ni pour le temps réel (socket.io).
-const V = 'lifetime-v8';
+const V = 'lifetime-v12';
 const MEDIA = 'lamello-media-v1';
 const SHELL = ['/js/store.js', '/', '/index.html', '/css/lamello.css', '/js/safe.js', '/js/icons.js', '/js/stickers.js', '/js/chatlist.js', '/js/chat.js', '/js/chatx.js', '/js/groups.js', '/js/account.js', '/js/vibes.js', '/js/contacts.js', '/js/call.js', '/socket.io/socket.io.js', '/manifest.webmanifest', '/offline.html', '/icons/logo-header.png', '/icons/logo-full.png', '/icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))).then(() => self.skipWaiting())); });
@@ -51,6 +51,7 @@ self.addEventListener('push', e => {
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const call = d.kind === 'call';
+    try { if (typeof d.count === 'number' && self.navigator.setAppBadge) { d.count > 0 ? await self.navigator.setAppBadge(d.count) : await self.navigator.clearAppBadge(); } } catch (x) {}
     if (!call && wins.some(w => w.visibilityState === 'visible' && w.focused)) return;
     await self.registration.showNotification(d.title || 'Lifetime', {
       body: d.body || '', tag: d.tag || 'lifetime', renotify: true,

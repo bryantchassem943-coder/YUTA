@@ -62,7 +62,7 @@ header{width:380px}main{width:380px;max-width:380px;margin:0;padding:8px 10px 90
 .row{border-radius:10px}
 #ov{align-items:center}#sh{max-width:520px;border-radius:22px}.cf{padding-bottom:10px}}
 </style><link rel="stylesheet" href="/css/lamello.css"></head><body>
-<section id="auth" hidden><div class="brand"><img src="/icons/logo-full.png" alt="Lifetime"></div><div id="inv" class="inv" hidden></div><div>
+<section id="auth" hidden><div class="brand"><img src="/icons/logo-full.png" alt="Lifetime"></div><div id="inv" class="inv" hidden></div><div id="instA" class="instA" hidden></div><div>
 <input id="idf" placeholder="Téléphone (+237…) ou e-mail" autocomplete="username"><input id="fn" placeholder="Prénom" hidden><input id="ln" placeholder="Nom (facultatif)" hidden><input id="ph" type="tel" placeholder="Téléphone" value="+237 " hidden autocomplete="tel">
 <input id="pw" type="password" placeholder="Mot de passe (8 caractères min.)" autocomplete="current-password"><p class="err" id="err"></p><button class="btn" id="go">Se connecter</button></div>
 <button class="lnk" id="tg">Pas de compte ? Créer un compte avec mon numéro</button><a class="mut" href="/create-shop.html" style="font-size:13px">Tu veux vendre ? Crée ta boutique avec ton e-mail</a></section>
@@ -71,10 +71,10 @@ header{width:380px}main{width:380px;max-width:380px;margin:0;padding:8px 10px 90
 <div id="off" hidden>Hors ligne : tes conversations et messages restent disponibles</div>
 <div id="mm" hidden><button data-m="group">Nouveau groupe</button><button data-m="set">Paramètres</button><button data-m="inv">Inviter des amis</button></div>
 <main>
-<section id="v-chats"><input id="q" placeholder="Rechercher un contact ou une conversation" autocomplete="off"><div id="pushb" class="reqb2" hidden></div><div id="reqs"></div><div id="cfl" class="fl"></div><div id="found"></div><div id="list"></div></section>
+<section id="v-chats"><input id="q" placeholder="Rechercher un contact ou une conversation" autocomplete="off"><div id="instb" class="instb" hidden></div><div id="pushb" class="reqb2" hidden></div><div id="reqs"></div><div id="cfl" class="fl"></div><div id="found"></div><div id="list"></div></section>
 <section id="v-moments" hidden><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h2>Moments</h2><button class="btn" style="width:auto;padding:9px 16px" id="madd">Ajouter un moment</button></div><p class="mut" style="font-size:13px;margin-bottom:10px">Visibles 24 h par les personnes avec qui tu discutes.</p><div id="mlist"></div><input id="mfile" type="file" accept="image/*,video/*" hidden></section>
 <section id="v-vibes" hidden></section>
-<section id="v-discover" hidden><div class="dsr"><input id="ps" placeholder="Rechercher un produit" autocomplete="off"><button id="pflt" aria-label="Filtres"></button></div><div id="pg" class="grid"></div></section>
+<section id="v-discover" hidden><div class="dsr"><input id="ps" placeholder="Rechercher un produit" autocomplete="off"><button id="pflt" aria-label="Filtres"></button></div><div id="pcat" class="fl pcat"></div><div id="pg" class="grid"></div></section>
 <section id="v-profile" hidden></section>
 </main>
 <button id="fab" aria-label="Nouvelle conversation">+</button>
@@ -92,7 +92,7 @@ header{width:380px}main{width:380px;max-width:380px;margin:0;padding:8px 10px 90
 <div class="cf"><button id="cph" aria-label="Photo ou vidéo"></button><button id="cem" aria-label="Emojis et stickers"></button><input id="ct" placeholder="Écrire un message" autocomplete="off"><button id="cmic" aria-label="Message vocal"></button><button id="csd" aria-label="Envoyer"></button><input id="cfile" type="file" accept="image/*,video/*" hidden></div><div id="cpn" hidden></div></div>
 <div id="mv" hidden><div id="mvp"></div><div id="mvh"></div><div id="mvb"></div><div id="mvr" hidden><div id="mvq"></div><div class="mvrb"><button id="mvsm" aria-label="Emojis et stickers"></button><input id="mvin" placeholder="Répondre" maxlength="500" autocomplete="off"><button id="mvsd" aria-label="Envoyer" hidden></button></div><div id="mvpn" hidden></div></div></div>
 <div id="ov" hidden><div id="sh"></div></div><div id="toast" hidden></div>
-<script src="/socket.io/socket.io.js"></script><script src="/js/safe.js"></script><script src="/js/contacts.js"></script><script>
+<script src="/socket.io/socket.io.js"></script><script src="/js/safe.js"></script><script src="/js/contacts.js"></script><script src="/js/native.js"></script><script>
 const $=i=>document.getElementById(i),E=escLk;let token=localStorage.getItem('novahub_token'),me=JSON.parse(localStorage.getItem('novahub_user')||'null'),convs=[],reg=false,tm,pm,prods=[],loaded=false,sock=null,groupsList=[],presence={},momT=0;
 const hdr=()=>({'Content-Type':'application/json',Authorization:'Bearer '+token});
 function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3500)}
@@ -121,8 +121,12 @@ $('q').oninput=()=>{render();CT.onSearch($('q').value)};
 /* ---- Découvrir (produits, commande, paiement) ---- */
 let PF={category:'',minPrice:'',maxPrice:'',country:'',inStock:false,verified:false,sort:'new'},pmeta=null;
 const pfCount=()=>(PF.category?1:0)+(PF.minPrice!==''||PF.maxPrice!==''?1:0)+(PF.country?1:0)+(PF.inStock?1:0)+(PF.verified?1:0)+(PF.sort!=='new'?1:0);
-function pfBadge(){const n=pfCount(),b=$('pflt');b.innerHTML=ic('filter',22)+(n?'<i>'+n+'</i>':'');b.classList.toggle('on',n>0)}
-async function loadProds(){const q=$('ps').value.trim(),p=new URLSearchParams({limit:40});if(q)p.set('search',q);
+const CATS=['Électronique','Mode & Vêtements','Maison & Déco','Beauté & Santé','Alimentation','Agriculture','Sport & Loisirs','Auto & Moto','Services','Autres'];
+function drawCats(){const el=$('pcat');if(!el)return;const extra=((pmeta&&pmeta.categories)||[]).filter(c=>!CATS.some(k=>k.toLowerCase()===String(c).toLowerCase())&&!/^(vêtements|vetements|accessoires|mode|maison|beauté|beaute|sport|auto|electronique)$/i.test(c));
+el.innerHTML=['',...CATS,...extra].map(c=>`<button class="fc${(PF.category||'')===c?' on':''}" data-c="${E(c)}">${c?E(c):'Tout'}</button>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('#pcat [data-c]');if(!b)return;PF.category=b.dataset.c;pfBadge();loadProds()});
+function pfBadge(){const n=pfCount(),b=$('pflt');b.innerHTML=ic('filter',22)+(n?'<i>'+n+'</i>':'');b.classList.toggle('on',n>0);drawCats()}
+async function loadProds(){drawCats();if(!pmeta)fetch('/api/products/meta').then(r=>r.json()).then(d=>{pmeta=d.data;drawCats()}).catch(()=>{});const q=$('ps').value.trim(),p=new URLSearchParams({limit:40});if(q)p.set('search',q);
 if(PF.category)p.set('category',PF.category);if(PF.minPrice!=='')p.set('minPrice',PF.minPrice);if(PF.maxPrice!=='')p.set('maxPrice',PF.maxPrice);if(PF.country)p.set('country',PF.country);if(PF.inStock)p.set('inStock','1');if(PF.verified)p.set('verified','1');if(PF.sort!=='new')p.set('sort',PF.sort);
 try{const r=await fetch('/api/products?'+p);if(!r.ok)throw new Error('http');const d=await r.json();prods=(d.data&&d.data.products)||(Array.isArray(d.data)?d.data:d.products)||[];loaded=true;
 $('pg').innerHTML=prods.length?prods.map((p,i)=>`<button class="pc" onclick="openProd(${i})"><img loading="lazy" ${p.img?`src="${E(th(p.img,400))}" `:''}alt=""><div><b>${E(p.name)}</b><div class="pr">${fcfa(p.price)}</div><small>${E(p.seller||'')}${p.sellerVerified?' (vérifié)':''}</small></div></button>`).join(''):`<p class="empty" style="grid-column:1/-1">Aucun produit ne correspond.${pfCount()?'<br><button class="lnk" onclick="resetPF()">Effacer les filtres</button>':''}</p>`}catch(e){$('pg').innerHTML='<p class="empty" style="grid-column:1/-1">Impossible de charger les produits.</p>'}}
@@ -205,7 +209,7 @@ async function joinGroup(code,name,auto){const go=async()=>{try{const d=await(aw
 if(auto)return go();sheet(`<h2>Rejoindre un groupe</h2><p style="margin:10px 0 14px">Tu es invité(e) à rejoindre le groupe « ${E(name)} ».</p><button class="btn" id="jgo">Rejoindre le groupe</button><button class="btn alt" style="margin-top:8px" onclick="closeSheet()">Pas maintenant</button>`);$('jgo').onclick=go}
 /* ---- Démarrage / authentification ---- */
 function start(){$('app').hidden=false;$('auth').hidden=true;pfBadge();$('me').innerHTML=ava(me.id,me.firstName,me.avatar,34);show('chats');try{convs=JSON.parse(localStorage.getItem('lamello_c_'+me.id)||'[]');groupsList=JSON.parse(localStorage.getItem('lamello_g_'+me.id)||'[]');render()}catch(e){}load();flushOut();loadMoments(true);pollPresence();clearInterval(window._pp);window._pp=setInterval(pollPresence,25000);
-try{sock=lkSocket();sock.on('message',d=>{if(window.incoming)incoming(d);else{load();if(cur&&cur.type==='dm'&&d&&d.sender_id===cur.id)syncChat()}});sock.on('group-message',d=>{if(d&&d.sender_id===me.id)return;if(window.incomingG)incomingG(d);else{load();if(cur&&cur.type==='group'&&d&&d.groupId===cur.id)syncChat()}});sock.on('messages-read',d=>{if(cur&&cur.type==='dm'&&d&&d.by===cur.id)syncChat()});sock.on('contact-request',()=>CT.sync());sock.on('contact-accepted',()=>{CT.sync();load()});if(window.initCalls)initCalls(sock)}catch(e){}if(window.CL)CL.sync(true);CT.sync();setTimeout(()=>CT.pushBanner(),2500);if(/[?&](chat|group)=/.test(location.search)){const q=location.search;history.replaceState(null,'',location.pathname);setTimeout(()=>CT.openUrl(q),700)}setTimeout(nextAction,400)}
+try{sock=lkSocket();sock.on('message',d=>{if(window.incoming)incoming(d);else{load();if(cur&&cur.type==='dm'&&d&&d.sender_id===cur.id)syncChat()}});sock.on('group-message',d=>{if(d&&d.sender_id===me.id)return;if(window.incomingG)incomingG(d);else{load();if(cur&&cur.type==='group'&&d&&d.groupId===cur.id)syncChat()}});sock.on('messages-read',d=>{if(cur&&cur.type==='dm'&&d&&d.by===cur.id)syncChat()});sock.on('contact-request',()=>CT.sync());sock.on('contact-accepted',()=>{CT.sync();load()});if(window.initCalls)initCalls(sock)}catch(e){}if(window.CL)CL.sync(true);CT.sync();CT.installUI();setTimeout(()=>CT.pushBanner(),2500);if(/[?&](chat|group)=/.test(location.search)){const q=location.search;history.replaceState(null,'',location.pathname);setTimeout(()=>CT.openUrl(q),700)}setTimeout(nextAction,400)}
 function setOff(v){const e=$('off');if(e)e.hidden=!v}
 function logout(wipe){try{CT.pushOff()}catch(e){}localStorage.removeItem('novahub_token');localStorage.removeItem('novahub_user');
 if(wipe===true&&me){const p=me.id;Object.keys(localStorage).filter(k=>k.includes('_'+p)||k==='lamello_out').forEach(k=>localStorage.removeItem(k));Promise.resolve(KV.clear('u'+p+'/')).finally(()=>location.reload())}else location.reload()}
@@ -223,7 +227,7 @@ sessionStorage.setItem('lamello_next',JSON.stringify({t:'g',code:gc,name:d.data.
 if(!token){$('inv').hidden=false;$('inv').textContent='Tu es invité(e) à rejoindre le groupe « '+d.data.name+' » ('+d.data.memberCount+' membre'+(d.data.memberCount>1?'s':'')+')';reg=false;$('tg').click()}else if(me&&!$('app').hidden)nextAction()}catch(e){}return}
 if(iv&&/^\d{1,9}\.[a-f0-9]{20}$/.test(iv)){history.replaceState(null,'',location.pathname);const u=await CT.inviter(iv);if(u&&u.firstName){if(!token){sessionStorage.setItem('lamello_inv',iv+'|'+u.firstName);$('inv').hidden=false;$('inv').textContent=u.firstName+' t’invite à rejoindre Lifetime';reg=false;$('tg').click()}else if(me&&u.id!==me.id){const c=await CT.redeem(iv);if(c){CT.sync();toast(u.firstName+' ajouté(e) à tes contacts')}}}}})();
 addEventListener('online',()=>{setOff(false);if(token&&me)flushOut()});addEventListener('offline',()=>setOff(true));let dip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e});
-addEventListener('DOMContentLoaded',()=>{if(token&&me)start();else $('auth').hidden=false});
+addEventListener('DOMContentLoaded',()=>{if(token&&me)start();else{$('auth').hidden=false;CT.installUI()}});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script><script src="/js/store.js"></script><script src="/js/icons.js"></script><script src="/js/stickers.js"></script><script src="/js/chatlist.js"></script><script src="/js/chat.js"></script><script src="/js/chatx.js"></script><script src="/js/groups.js"></script><script src="/js/account.js"></script><script src="/js/vibes.js"></script><script src="/js/call.js"></script>
 </body></html>

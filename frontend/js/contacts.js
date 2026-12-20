@@ -8,7 +8,7 @@ function draw(){const el=$('reqs');if(!el)return;
 el.innerHTML=reqs.length?`<button class="row reqb" id="reqo"><span class="reqi">${ic('user',22)}</span><div class="b"><b>Invitations (${reqs.length})</b><small>${E(reqs.slice(0,3).map(nm).join(', '))}</small></div></button>`:'';
 if($('reqo'))$('reqo').onclick=openReqs}
 function openReqs(){if(!reqs.length)return closeSheet();
-sheet(`<h2>Invitations</h2>${reqs.map(r=>`<div class="row" data-r="${r.id}">${ava(r.id,nm(r),r.avatar,44,true)}<div class="b"><b>${E(nm(r))}</b><small>veut discuter avec toi</small></div><button class="btn" data-a="accept" style="width:auto;padding:8px 12px">Accepter</button><button class="btn alt" data-a="decline" style="width:auto;padding:8px 12px">Refuser</button></div>`).join('')}<p class="mut" style="font-size:12px;margin:10px 2px 0">Tant que tu n’as pas accepté, la personne ne peut pas t’écrire.</p>`);
+sheet(`<h2>Invitations</h2>${reqs.map(r=>`<div class="row" data-r="${r.requestId}">${ava(r.id,nm(r),r.avatar,44,true)}<div class="b"><b>${E(nm(r))}</b><small>veut discuter avec toi</small></div><button class="btn" data-a="accept" style="width:auto;padding:8px 12px">Accepter</button><button class="btn alt" data-a="decline" style="width:auto;padding:8px 12px">Refuser</button></div>`).join('')}<p class="mut" style="font-size:12px;margin:10px 2px 0">Tant que tu n’as pas accepté, la personne ne peut pas t’écrire.</p>`);
 document.querySelectorAll('#sh [data-a]').forEach(b=>b.onclick=async()=>{const id=b.closest('[data-r]').dataset.r;try{await api('PUT','/api/contacts/requests/'+id,{action:b.dataset.a});toast(b.dataset.a==='accept'?'Contact ajouté':'Invitation refusée');await sync();if(window.load)load();reqs.length?openReqs():closeSheet()}catch(e){toast(e.message)}})}
 async function addPhone(v){const d=await api('POST','/api/contacts/by-phone',{phone:v});await sync();return d}
 function looksPhone(q){return /^\+?[\d\s().-]{7,18}$/.test(q)&&q.replace(/\D/g,'').length>=7}
@@ -24,10 +24,28 @@ f.innerHTML=h;if($('addph'))$('addph').onclick=async()=>{try{const u=await addPh
 /* Nouvelle discussion */
 function newChat(){
 sheet(`<h2>Nouvelle discussion</h2><div style="display:flex;gap:8px;margin-top:10px"><input id="ctp" type="tel" inputmode="tel" placeholder="Numéro (ex. 6 90 00 00 00)" style="margin:0"><button class="btn" id="ctg" style="width:auto;padding:0 16px">OK</button></div>
-<div class="grp" style="margin-top:10px"><button class="item" id="ctn" style="width:100%">${ic('users',22)}<span>Nouveau groupe</span></button><button class="item" id="cti" style="width:100%">${ic('link',22)}<span>Inviter un ami avec mon lien</span></button></div>
+<div class="grp" style="margin-top:10px"><button class="item" id="ctn" style="width:100%">${ic('users',22)}<span>Nouveau groupe</span></button><button class="item" id="ctf" style="width:100%">${ic('search',22)}<span>Trouver des amis</span></button><button class="item" id="cti" style="width:100%">${ic('link',22)}<span>Inviter un ami avec mon lien</span></button></div>
 <h3>Mes contacts</h3><div style="max-height:40vh;overflow:auto">${list.length?list.map(row).join(''):'<p class="mut" style="padding:8px 2px">Aucun contact pour l’instant. Ajoute quelqu’un avec son numéro ou envoie-lui ton lien.</p>'}</div>`);
 $('ctg').onclick=async()=>{const v=$('ctp').value.trim();if(!looksPhone(v))return toast('Entre un numéro valide');try{const u=await addPhone(fixPhone(v));closeSheet();openChat(u.id,nm(u),u.avatar||'')}catch(e){toast(e.message)}};
-$('ctn').onclick=()=>{closeSheet();newGroup()};$('cti').onclick=()=>{closeSheet();invite()}}
+$('ctf').onclick=()=>people();$('ctn').onclick=()=>{closeSheet();newGroup()};$('cti').onclick=()=>{closeSheet();invite()}}
+/* Annuaire : trouver des personnes */
+let pt=0;
+function people(){sheet(`<h2>Trouver des amis</h2><input id="pq" placeholder="Nom ou numéro de téléphone" autocomplete="off" style="margin:10px 0"><div id="pl" style="max-height:52vh;overflow:auto"></div><p class="mut" style="font-size:12px;margin:8px 2px 0">Cherche par nom (3 lettres minimum) ou tape un numéro. Invite la personne : elle accepte, puis vous pouvez discuter. Les vendeurs sont joignables directement.</p>`);
+const go=async()=>{const q=$('pq').value.trim();let d=[];
+if(looksPhone(q)){$('pl').innerHTML=`<button class="row" id="pph" style="width:100%;text-align:left"><span class="reqi">${ic('plus',22)}</span><div class="b"><b>Ajouter ce numéro</b><small>${E(fixPhone(q))}</small></div></button>`;$('pph').onclick=async()=>{try{const u=await addPhone(fixPhone(q));closeSheet();openChat(u.id,nm(u),u.avatar||'')}catch(e){toast(e.message)}};return}
+if(q.length>0&&q.length<3){$('pl').innerHTML='<p class="mut" style="padding:10px 2px">Tape au moins 3 lettres.</p>';return}
+try{d=await api('GET','/api/contacts/people?q='+encodeURIComponent(q))}catch(e){$('pl').innerHTML='<p class="mut">Connexion indisponible</p>';return}
+$('pl').innerHTML=d.length?d.map(u=>`<div class="ppl" data-u="${u.id}">${ava(u.id,nm(u),u.avatar,44,true)}<div class="b"><b>${E(nm(u))}</b><small>${u.seller?'Vendeur':u.contact?'Contact':'Sur Lifetime'}</small></div><button class="btn${u.canWrite?'':' alt'}" data-pa style="width:auto;padding:8px 14px"${u.pending?' disabled':''}>${u.canWrite?'Écrire':u.pending?'Invitation envoyée':'Inviter'}</button></div>`).join(''):'<p class="mut" style="padding:10px 2px">Personne trouvé. Les personnes n’apparaissent que si elles ont activé l’option dans leurs réglages.</p>';
+$('pl').querySelectorAll('[data-pa]').forEach(b=>b.onclick=async()=>{const w=b.closest('[data-u]'),u=d.find(x=>x.id===+w.dataset.u);if(u.canWrite){closeSheet();return openChat(u.id,nm(u),u.avatar||'')}const st=await request(u.id);if(st==='contact'){closeSheet();openChat(u.id,nm(u),u.avatar||'')}else if(st==='pending'){b.textContent='Invitation envoyée';b.disabled=true}})};
+$('pq').oninput=()=>{clearTimeout(pt);pt=setTimeout(go,300)};go()}
+/* Installer l'application */
+let deferred=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;installUI()});addEventListener('appinstalled',()=>{deferred=null;installUI()});
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ios=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+async function install(){if(deferred){deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;installUI();return}
+sheet(`<h2>Installer Lifetime</h2><p style="margin:10px 0">${ios()?'Dans Safari, touche le bouton <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>.':'Dans Chrome, ouvre le menu <b>⋮</b> en haut à droite, puis touche <b>Installer l’application</b> (ou <b>Ajouter à l’écran d’accueil</b>).'}</p><p class="mut" style="font-size:12px">Ouvre le lien dans Chrome (pas dans WhatsApp ou Facebook) pour voir cette option.</p>`)}
+function installUI(){if(standalone())return;const a=$('instA');if(a){a.hidden=false;a.innerHTML=`<button class="btn" id="instBtn">${ic('download',20)} Installer l’application</button>`;$('instBtn').onclick=install}
+const b=$('instb');if(b&&token&&!localStorage.getItem('lt_inst_no')){b.hidden=false;b.innerHTML=`<span>${ic('download',20)}</span><div class="b"><b>Installe Lifetime</b><small>Icône sur l’écran d’accueil, plus rapide</small></div><button class="btn" id="iyes" style="width:auto;padding:8px 12px">Installer</button><button id="ino" aria-label="Plus tard">${ic('close',18)}</button>`;$('iyes').onclick=install;$('ino').onclick=()=>{b.hidden=true;localStorage.setItem('lt_inst_no','1')}}}
 /* Lien d'invitation signé */
 async function invite(){let code=me.id;try{code=(await api('GET','/api/contacts/invite-code')).code}catch(e){}
 shareSheet({title:'Inviter des amis',hint:'Ils créent leur compte avec leur numéro et vous devenez contacts automatiquement.',text:'Rejoins-moi sur Lifetime : La vie se partage ici.',url:location.origin+'/?invite='+code})}
@@ -43,7 +61,7 @@ if(Notification.permission==='default')await Notification.requestPermission();if
 const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k.key)});
 await api('POST','/api/push/subscribe',s.toJSON());localStorage.setItem('lt_push','1');return true}catch(e){return false}}
 async function pushOff(){try{localStorage.removeItem('lt_push');if(!pushOK())return;const reg=await navigator.serviceWorker.ready,s=await reg.pushManager.getSubscription();if(s){await fetch('/api/push/unsubscribe',{method:'POST',headers:hdr(),body:JSON.stringify({endpoint:s.endpoint})}).catch(()=>{});await s.unsubscribe()}}catch(e){}}
-function pushBanner(){if(!pushOK()||!token||localStorage.getItem('lt_push')==='1')return;
+function pushBanner(){if(window.LT_NATIVE||!pushOK()||!token||localStorage.getItem('lt_push')==='1')return;
 if(Notification.permission==='granted'){pushOn();return}
 if(Notification.permission==='denied'||localStorage.getItem('lt_push_no'))return;
 const el=$('pushb');if(!el)return;el.hidden=false;
@@ -51,8 +69,8 @@ el.innerHTML=`<span>${ic('bell',20)}</span><div class="b"><b>Active les notifica
 $('pyes').onclick=async()=>{el.hidden=true;toast(await pushOn()?'Notifications activées':'Notifications refusées')};
 $('pno').onclick=()=>{el.hidden=true;localStorage.setItem('lt_push_no','1')}}
 /* Ouverture depuis une notification */
-function openUrl(u){try{const p=new URL(u,location.origin).searchParams,c=+p.get('chat'),g=+p.get('group');if(c){const x=list.find(u=>u.id===c);openChat(c,x?nm(x):'Discussion',x&&x.avatar||'')}else if(g){const x=(window.groupsList||[]).find(u=>u.id===g);openChat(g,x?x.name:'Groupe',x&&x.avatar||'','group')}}catch(e){}}
+function openUrl(u){try{const p=new URL(u,location.origin).searchParams,c=+p.get('chat'),g=+p.get('group'),msg=p.get('msg'),sn=p.get('n')||'';if(c){const x=list.find(u=>u.id===c);openChat(c,x?nm(x):(sn||'Discussion'),x&&x.avatar||'');if(msg)setTimeout(()=>{const t=$('ct');if(t){t.value=msg.slice(0,500);t.focus()}},350)}else if(g){const x=(window.groupsList||[]).find(u=>u.id===g);openChat(g,x?x.name:'Groupe',x&&x.avatar||'','group')}}catch(e){}}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open')openUrl(e.data.url)});
-return{sync,onSearch,newChat,invite,redeem,inviter,request,pushOn,pushOff,pushBanner,openUrl,get list(){return list},nm}
+return{installUI,install,people,sync,onSearch,newChat,invite,redeem,inviter,request,pushOn,pushOff,pushBanner,openUrl,get list(){return list},nm}
 })();
 window.CT=CT;

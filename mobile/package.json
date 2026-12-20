@@ -1,0 +1,14 @@
+{
+  "name": "lifetime-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Application Android de Lifetime (coque Capacitor qui charge le site)",
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/push-notifications": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
