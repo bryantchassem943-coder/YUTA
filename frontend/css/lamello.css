@@ -118,7 +118,7 @@ body[data-tab=vibes] header,body[data-tab=vibes] #off{display:none}
 .vemp{height:100%;display:grid;align-content:center;justify-items:center;gap:16px;text-align:center;color:#fff;padding:30px}
 .vtop{position:absolute;left:0;right:0;top:0;z-index:5;pointer-events:none;padding:calc(8px + env(safe-area-inset-top)) 12px 14px;background:linear-gradient(rgba(0,0,0,.5),transparent)}
 .vtop>*{pointer-events:auto}
-.vtabs{display:flex;gap:24px;justify-content:center}.vtabs button{color:rgba(255,255,255,.72);font-weight:700;font-size:16px;padding:6px 2px;border-bottom:2px solid transparent;text-shadow:0 1px 3px rgba(0,0,0,.6)}.vtabs button.on{color:#fff;border-color:#fff}
+.vtabs{display:flex;gap:16px;justify-content:flex-start;padding-right:128px}.vtabs button{color:rgba(255,255,255,.72);font-weight:700;font-size:15px;white-space:nowrap;padding:6px 2px;border-bottom:2px solid transparent;text-shadow:0 1px 3px rgba(0,0,0,.6)}.vtabs button.on{color:#fff;border-color:#fff}
 .vtr{position:absolute;right:6px;top:calc(8px + env(safe-area-inset-top));display:flex}.vtr button{color:#fff;padding:6px;display:grid;place-items:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 .vkind{display:flex;gap:8px;justify-content:center;margin-top:6px;flex-wrap:wrap}.vkind button{color:#fff;background:rgba(0,0,0,.35);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}.vkind button.on{background:#fff;color:#000}
 .vkind .vtagc{display:flex;align-items:center;gap:4px;background:var(--acc);color:#fff}

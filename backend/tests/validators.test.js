@@ -22,6 +22,7 @@ test('échappe le HTML', () => {
 test('normalise les numéros de téléphone', () => {
   assert.equal(normalizePhone('+237 690 00 00 00'), '+237690000000');
   assert.equal(normalizePhone('00237690000000'), '+237690000000');
-  assert.equal(normalizePhone('690000000'), null);
+  assert.equal(normalizePhone('690000000'), '+237690000000');
+  assert.equal(normalizePhone('12345'), null);
   assert.equal(normalizePhone('abc'), null);
 });

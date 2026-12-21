@@ -107,10 +107,10 @@ router.post('/login', asyncHandler(async (req, res) => {
     'SELECT id, first_name, last_name, email, password, user_type FROM users WHERE ($1::text IS NOT NULL AND lower(email) = $1) OR ($2::text IS NOT NULL AND phone = $2) LIMIT 1',
     [loginMail, loginPhone]
   );
-  if (!user) throw new AppError('Invalid credentials', 401);
+  if (!user) throw new AppError('Numéro (ou e-mail) ou mot de passe incorrect', 401);
 
   const match = await bcrypt.compare(password, user.password);
-  if (!match) throw new AppError('Invalid credentials', 401);
+  if (!match) throw new AppError('Numéro (ou e-mail) ou mot de passe incorrect', 401);
 
   // On recupere la boutique si l'utilisateur en a une (vendeur deja inscrit avant ce fix,
   // ou simplement pour remplir shopId a chaque connexion)

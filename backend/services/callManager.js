@@ -150,6 +150,17 @@ export function createCallManager({ io, store, env = process.env, ringMs = 45000
 
   function register(ioServer) {
     ioServer.on('connection', socket => {
+      // Appel en train de sonner pendant que l'appli était fermée (ouverture depuis la notification) :
+      // on le présente de nouveau dès que l'appareil se reconnecte
+      setTimeout(() => {
+        for (const c of calls.values()) {
+          if (c.everJoined.size >= 2 || c.declined || !c.invitees.has(socket.userId) || c.participants.has(socket.userId)) continue;
+          if (Date.now() - c.startedAt > ringMs) continue;
+          const starter = c.participants.get(c.starter);
+          if (!starter) continue;
+          socket.emit('call:incoming', { callId: c.id, mode: c.mode, from: pub(starter.user), group: c.group });
+        }
+      }, 700);
       const wrap = fn => async (payload, ack) => {
         try {
           const r = await fn(socket, payload && typeof payload === 'object' ? payload : {});

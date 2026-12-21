@@ -27,5 +27,10 @@ export function normalizePhone(v) {
   if (!v) return null;
   let s = String(v).trim().replace(/[\s().-]/g, '');
   if (s.startsWith('00')) s = '+' + s.slice(2);
+  // Numéros camerounais saisis sans le « + » : 690000000 ou 237690000000
+  if (!s.startsWith('+')) {
+    if (/^237[26]\d{8}$/.test(s)) s = '+' + s;
+    else if (/^[26]\d{8}$/.test(s)) s = '+237' + s;
+  }
   return /^\+\d{8,15}$/.test(s) ? s : null;
 }
