@@ -20,7 +20,11 @@ router.get('/', verifyToken, asyncHandler(async (req, res) => {
   const requests = await db.manyOrNone(
     `SELECT r.id AS "requestId", r.note, r.created_at AS "createdAt", ${PUB} FROM contact_requests r JOIN users u ON u.id = r.from_id
      WHERE r.to_id = $1 AND r.status = 'pending' ORDER BY r.created_at DESC LIMIT 50`, [me]);
-  res.json({ success: true, data: { contacts, requests } });
+  // Invitations que j'ai envoyées et qui ont été acceptées (7 derniers jours)
+  const accepted = await db.manyOrNone(
+    `SELECT r.id AS "requestId", r.answered_at AS "answeredAt", ${PUB} FROM contact_requests r JOIN users u ON u.id = r.to_id
+     WHERE r.from_id = $1 AND r.status = 'accepted' AND r.answered_at > NOW() - INTERVAL '7 days' ORDER BY r.answered_at DESC LIMIT 10`, [me]);
+  res.json({ success: true, data: { contacts, requests, accepted } });
 }));
 
 // Annuaire : personnes qui ont choisi d'être trouvées, et vendeurs
@@ -93,7 +97,7 @@ router.put('/requests/:id', verifyToken, asyncHandler(async (req, res) => {
     await addContactPair(me, r.from_id);
     const meRow = await db.one('SELECT first_name FROM users WHERE id = $1', [me]);
     emit(req, r.from_id, 'contact-accepted', { by: me });
-    pushTo(r.from_id, { title: 'Invitation acceptée', body: `${meRow.first_name} a accepté ton invitation`, tag: 'invite', url: '/?tab=chats' }).catch(() => {});
+    pushTo(r.from_id, { title: 'Invitation acceptée', body: `${meRow.first_name} a accepté ton invitation. Vous pouvez maintenant discuter`, tag: 'invite', url: '/?tab=chats' }).catch(() => {});
   } else {
     await db.none("UPDATE contact_requests SET status = 'declined', answered_at = NOW() WHERE id = $1", [id]);
     if (action === 'block') await db.none('INSERT INTO user_blocks (blocker_id, blocked_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [me, r.from_id]);

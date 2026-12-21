@@ -2,6 +2,7 @@ import express from 'express';
 import { verifyToken } from '../middleware/auth.js';
 import { asyncHandler, AppError } from '../middleware/errorHandler.js';
 import db from '../config/database.js';
+import { pushTo } from '../services/push.js';
 import { cloudinarySignature } from '../utils/cloudinary.js';
 import { tagsOf, buildProfile, pickFeed } from '../services/feedRank.js';
 
@@ -44,6 +45,13 @@ router.post('/', verifyToken, asyncHandler(async (req, res) => {
     'INSERT INTO videos (user_id, kind, url, public_id, caption) VALUES ($1, $2, $3, $4, $5) RETURNING id',
     [req.user.userId, kind, url, typeof publicId === 'string' ? publicId.slice(0, 200) : null, caption || null]
   );
+  // Prévenir les abonnés du créateur (en arrière-plan, sans retarder la réponse)
+  (async () => {
+    const me = await db.one('SELECT first_name FROM users WHERE id = $1', [req.user.userId]);
+    const fol = await db.manyOrNone('SELECT follower_id FROM follows WHERE followed_id = $1 LIMIT 500', [req.user.userId]);
+    const what = kind === 'image' ? 'une nouvelle photo' : 'une nouvelle vidéo';
+    await Promise.all(fol.map(f => pushTo(f.follower_id, { title: `${me.first_name} a publié ${what}`, body: caption ? caption.slice(0, 100) : 'Regarde sur Vibes', tag: 'vibe-' + req.user.userId, url: '/?vibe=' + v.id, kind: 'vibe' }).catch(() => {})));
+  })().catch(() => {});
   res.status(201).json({ success: true, data: { id: v.id } });
 }));
 

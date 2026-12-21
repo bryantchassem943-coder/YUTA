@@ -1,12 +1,16 @@
 /* Lifetime : contacts, invitations, notifications push */
 const CT=(()=>{
-let list=[],reqs=[];
+let list=[],reqs=[],acc=[];
 const nm=u=>((u.firstName||'')+' '+(u.lastName||'')).trim()||'Contact';
 const api=async(m,u,b)=>{const r=await fetch(u,{method:m,headers:hdr(),body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));if(!d.success)throw new Error(d.message||'Action impossible');return d.data};
-async function sync(){try{const d=await api('GET','/api/contacts');list=d.contacts||[];reqs=d.requests||[];draw();if(window.render)render()}catch(e){}}
+async function sync(){try{const d=await api('GET','/api/contacts');list=d.contacts||[];reqs=d.requests||[];acc=d.accepted||[];draw();if(window.render)render()}catch(e){}}
+const seenA=()=>{try{return JSON.parse(localStorage.getItem('lt_acc_seen')||'[]')}catch(e){return[]}};
 function draw(){const el=$('reqs');if(!el)return;
-el.innerHTML=reqs.length?`<button class="row reqb" id="reqo"><span class="reqi">${ic('user',22)}</span><div class="b"><b>Invitations (${reqs.length})</b><small>${E(reqs.slice(0,3).map(nm).join(', '))}</small></div></button>`:'';
-if($('reqo'))$('reqo').onclick=openReqs}
+const sn=seenA(),na=acc.filter(a=>!sn.includes(a.requestId));
+el.innerHTML=(reqs.length?`<button class="row reqb" id="reqo"><span class="reqi">${ic('user',22)}</span><div class="b"><b>Invitations (${reqs.length})</b><small>${E(reqs.slice(0,3).map(nm).join(', '))}</small></div></button>`:'')
++na.map(a=>`<button class="row reqb" data-ac="${a.requestId}">${ava(a.id,nm(a),a.avatar,44,true)}<div class="b"><b>${E(nm(a))}</b><small>a accepté ton invitation · Vous pouvez maintenant discuter</small></div></button>`).join('');
+if($('reqo'))$('reqo').onclick=openReqs;
+el.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ac,a=acc.find(x=>x.requestId===id);try{localStorage.setItem('lt_acc_seen',JSON.stringify(seenA().concat(id).slice(-50)))}catch(e){}draw();if(a)openChat(a.id,nm(a),a.avatar||'')})}
 function openReqs(){if(!reqs.length)return closeSheet();
 sheet(`<h2>Invitations</h2>${reqs.map(r=>`<div class="row" data-r="${r.requestId}">${ava(r.id,nm(r),r.avatar,44,true)}<div class="b"><b>${E(nm(r))}</b><small>veut discuter avec toi</small></div><button class="btn" data-a="accept" style="width:auto;padding:8px 12px">Accepter</button><button class="btn alt" data-a="decline" style="width:auto;padding:8px 12px">Refuser</button></div>`).join('')}<p class="mut" style="font-size:12px;margin:10px 2px 0">Tant que tu n’as pas accepté, la personne ne peut pas t’écrire.</p>`);
 document.querySelectorAll('#sh [data-a]').forEach(b=>b.onclick=async()=>{const id=b.closest('[data-r]').dataset.r;try{await api('PUT','/api/contacts/requests/'+id,{action:b.dataset.a});toast(b.dataset.a==='accept'?'Contact ajouté':'Invitation refusée');await sync();if(window.load)load();reqs.length?openReqs():closeSheet()}catch(e){tErr(e)}})}
@@ -39,13 +43,13 @@ f.innerHTML=h;if($('addph'))$('addph').onclick=async()=>{try{const u=await addPh
 /* Nouvelle discussion */
 function newChat(){
 sheet(`<h2>Nouvelle discussion</h2><div style="display:flex;gap:8px;margin-top:10px"><input id="ctp" type="tel" inputmode="tel" placeholder="Numéro (ex. 6 90 00 00 00)" style="margin:0"><button class="btn" id="ctg" style="width:auto;padding:0 16px">OK</button></div>
-<div class="grp" style="margin-top:10px"><button class="item" id="cta" style="width:100%">${ic('plus',22)}<span>Ajouter un contact</span></button><button class="item" id="ctn" style="width:100%">${ic('users',22)}<span>Nouveau groupe</span></button><button class="item" id="ctf" style="width:100%">${ic('search',22)}<span>Trouver des amis</span></button><button class="item" id="cti" style="width:100%">${ic('link',22)}<span>Inviter un ami avec mon lien</span></button></div>
+<div class="grp" style="margin-top:10px"><button class="item" id="cta" style="width:100%">${ic('plus',22)}<span>Ajouter un contact</span></button><button class="item" id="ctn" style="width:100%">${ic('users',22)}<span>Nouveau groupe</span></button><button class="item" id="ctf" style="width:100%">${ic('search',22)}<span>Rechercher des contacts</span></button><button class="item" id="cti" style="width:100%">${ic('link',22)}<span>Inviter un ami avec mon lien</span></button></div>
 <h3>Mes contacts</h3><div style="max-height:40vh;overflow:auto">${list.length?list.map(row).join(''):'<p class="mut" style="padding:8px 2px">Aucun contact pour l’instant. Ajoute quelqu’un avec son numéro ou envoie-lui ton lien.</p>'}</div>`);
 $('ctg').onclick=async()=>{const v=$('ctp').value.trim();if(!looksPhone(v))return toast('Entre un numéro valide');try{const u=await addPhone(fixPhone(v));closeSheet();openChat(u.id,nm(u),u.avatar||'')}catch(e){tErr(e)}};
 $('cta').onclick=()=>addContact();$('ctf').onclick=()=>people();$('ctn').onclick=()=>{closeSheet();newGroup()};$('cti').onclick=()=>{closeSheet();invite()}}
 /* Annuaire : trouver des personnes */
 let pt=0;
-function people(){sheet(`<h2>Trouver des amis</h2><input id="pq" placeholder="Nom ou numéro de téléphone" autocomplete="off" style="margin:10px 0"><div id="pl" style="max-height:52vh;overflow:auto"></div><p class="mut" style="font-size:12px;margin:8px 2px 0">Cherche par nom (3 lettres minimum) ou tape un numéro. Invite la personne : elle accepte, puis vous pouvez discuter. Les vendeurs sont joignables directement.</p>`);
+function people(){sheet(`<h2>Rechercher des contacts</h2><input id="pq" placeholder="Nom ou numéro de téléphone" autocomplete="off" style="margin:10px 0"><div id="pl" style="max-height:52vh;overflow:auto"></div><p class="mut" style="font-size:12px;margin:8px 2px 0">Cherche par nom (3 lettres minimum) ou tape un numéro. Invite la personne : elle accepte, puis vous pouvez discuter. Les vendeurs sont joignables directement.</p>`);
 const go=async()=>{const q=$('pq').value.trim();let d=[];
 if(looksPhone(q)){$('pl').innerHTML=`<button class="row" id="pph" style="width:100%;text-align:left"><span class="reqi">${ic('plus',22)}</span><div class="b"><b>Ajouter ce numéro</b><small>${E(fixPhone(q))}</small></div></button>`;$('pph').onclick=async()=>{try{const u=await addPhone(fixPhone(q));closeSheet();openChat(u.id,nm(u),u.avatar||'')}catch(e){tErr(e)}};return}
 if(q.length>0&&q.length<3){$('pl').innerHTML='<p class="mut" style="padding:10px 2px">Tape au moins 3 lettres.</p>';return}

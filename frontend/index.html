@@ -104,7 +104,8 @@ async function pollPresence(){if(!token||document.hidden)return;const ids=[...ne
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&me)pollPresence()});
 const th=(u,w)=>/res\.cloudinary\.com/.test(u||'')?u.replace('/upload/','/upload/w_'+w+',q_auto,f_auto/'):(u||'');
 const fcfa=n=>Number(n).toLocaleString('fr-FR')+' FCFA';
-const prev=c=>!c?'':c==='::deleted::'?'Message supprimé':c.startsWith('data:image')?'Photo':c.startsWith('data:audio')?'Message vocal':c.startsWith('::call::')?'Appel':c.startsWith('::sticker::')?'Sticker':c;
+const prev0=c=>!c?'':c==='::deleted::'?'Message supprimé':c.startsWith('data:image')?'Photo':c.startsWith('data:audio')?'Message vocal':c.startsWith('::call::')?'Appel':c.startsWith('::sticker::')?'Sticker':c;
+const prev=c=>prev0(c&&c.startsWith('::re::')?c.replace(/^::re::[^:]*::/,''):c);
 function when(d){const t=new Date(d),n=new Date(),dd=Math.floor((new Date(n.toDateString())-new Date(t.toDateString()))/864e5);return dd<=0?t.toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'}):dd==1?'Hier':dd<7?t.toLocaleDateString('fr',{weekday:'short'}):t.toLocaleDateString('fr',{day:'2-digit',month:'2-digit'})}
 const link=(id,n)=>`/messages.html?seller=${id}&sellerName=${encodeURIComponent(n)}`;
 const V=['chats','moments','vibes','discover','profile'];
@@ -180,7 +181,7 @@ $('mpub').onclick=()=>postMoment({kind:'text',content:$('mt').value,bg});$('mph'
 async function postMoment(b){try{const d=await(await fetch('/api/moments',{method:'POST',headers:hdr(),body:JSON.stringify(b)})).json();if(!d.success)throw new Error(d.message||'Publication impossible');closeSheet();toast('Moment publié');loadMoments()}catch(e){toast(e.message)}}
 $('madd').onclick=newMoment;
 $('mfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const kind=f.type.startsWith('video/')?'video':f.type.startsWith('image/')?'image':null;if(!kind)return toast('Choisis une photo ou une vidéo');
-if(f.size>60*1048576)return toast('Fichier trop lourd (60 Mo maximum)');try{if(kind==='video'&&await vdur(f)>90)return toast('Vidéo trop longue (90 secondes maximum)');toast('Envoi…');
+if(f.size>100*1048576)return toast('Fichier trop lourd (100 Mo maximum). Compresse-le d’abord');try{if(kind==='video'&&await vdur(f)>2700)return toast('Vidéo trop longue (45 minutes maximum)');toast('Envoi…');
 const u=await cloudUp(kind==='image'?await shrink(f,true):f,kind,p=>toast('Envoi '+p+' %'));await postMoment({kind,mediaUrl:u})}catch(x){toast(x.message||'Envoi impossible')}};
 function openMV(uid){mg=moms.filter(m=>m.userId===uid);if(!mg.length)return;mi=Math.max(0,mg.findIndex(m=>!m.seen));$('mv').hidden=false;showM()}
 function showM(){clearTimeout(mtm);const m=mg[mi];if(!m)return closeMV();const n=(m.firstName+' '+(m.lastName||'')).trim();

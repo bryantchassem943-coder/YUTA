@@ -32,3 +32,10 @@ Règle : si une clé a déjà circulé (ancien zip, capture, chat), la régéné
 | TURN_SECRET | (coturn) secret partagé : identifiants temporaires d'une heure, recommandé |
 | TURN_USERNAME / TURN_CREDENTIAL | (autre fournisseur) identifiants fixes : à éviter si possible |
 Sans ces variables, les appels fonctionnent avec STUN seul (Google).
+
+## Appels : TURN Cloudflare (déjà utilisé par l'application)
+| Variable | Rôle |
+|---|---|
+| CLOUDFLARE_TURN_KEY_ID | identifiant de la clé TURN (Cloudflare, Calls, TURN) |
+| CLOUDFLARE_TURN_KEY_TOKEN | jeton de cette clé (à ne jamais partager) |
+| EDGE_SECRET | (facultatif) secret partagé avec le relais Cloudflare pour garder la vraie IP des visiteurs |

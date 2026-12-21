@@ -166,13 +166,15 @@ router.post('/chat', optionalAuth, limiter, asyncHandler(async (req, res) => {
     .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
     .slice(-20);
   const lastIdx = clean.length - 1;
+  const topImage = typeof req.body.image === 'string' ? req.body.image : null; // le client envoie la photo à part, avec la dernière question
   let hasImage = false;
   const safeMsgs = clean.map((m, i) => {
     const text = m.content.slice(0, 4000);
-    if (m.role === 'user' && i === lastIdx && typeof m.image === 'string') {
-      if (!IMG_RE.test(m.image) || m.image.length > 5_500_000) throw new AppError('Image invalide ou trop lourde', 400);
+    const image = typeof m.image === 'string' ? m.image : (m.role === 'user' && i === lastIdx ? topImage : null);
+    if (m.role === 'user' && i === lastIdx && image) {
+      if (!IMG_RE.test(image) || image.length > 5_500_000) throw new AppError('Image invalide ou trop lourde', 400);
       hasImage = true;
-      return { role: 'user', content: [{ type: 'text', text: text || 'Regarde cette image et aide-moi.' }, { type: 'image_url', image_url: { url: m.image } }] };
+      return { role: 'user', content: [{ type: 'text', text: text || 'Regarde cette image et aide-moi.' }, { type: 'image_url', image_url: { url: image } }] };
     }
     return { role: m.role, content: text };
   }).filter(m => Array.isArray(m.content) || m.content);

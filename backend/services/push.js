@@ -42,6 +42,7 @@ export async function pushTo(userId, payload, opts = {}) {
 /* Texte court et sans média lourd pour l'aperçu d'une notification */
 export function preview(content) {
   if (typeof content !== 'string') return 'Nouveau message';
+  if (content.startsWith('::re::')) content = content.replace(/^::re::[^:]*::/, '');
   if (content.startsWith('data:image') || /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//.test(content)) return '📷 Photo';
   if (content.startsWith('data:audio')) return '🎤 Message vocal';
   if (/^https:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\//.test(content)) return '🎬 Vidéo';

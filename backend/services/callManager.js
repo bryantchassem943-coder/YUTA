@@ -17,7 +17,27 @@ export function buildIceServers(env = process.env, userId = 0, nowMs = Date.now(
   return ice;
 }
 
-export function createCallManager({ io, store, env = process.env, ringMs = 45000, notify = null }) {
+// TURN Cloudflare : on demande des identifiants temporaires à Cloudflare (clé TURN créée dans le tableau de bord Cloudflare)
+let cfCache = { at: 0, ice: [] };
+export async function cloudflareIce(env = process.env, fetchFn = globalThis.fetch) {
+  const id = env.CLOUDFLARE_TURN_KEY_ID, token = env.CLOUDFLARE_TURN_KEY_TOKEN;
+  if (!id || !token || typeof fetchFn !== 'function') return [];
+  if (Date.now() - cfCache.at < 3600 * 1000 && cfCache.ice.length) return cfCache.ice;
+  try {
+    const r = await fetchFn(`https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(id)}/credentials/generate-ice-servers`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 86400 }),
+      signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    // Cloudflare répond { iceServers: [ {urls:[stun…]}, {urls:[turn…], username, credential} ] }
+    const list = Array.isArray(d.iceServers) ? d.iceServers : d.iceServers ? [d.iceServers] : [];
+    const turn = list.filter(x => x && x.credential).map(x => ({ ...x, urls: (Array.isArray(x.urls) ? x.urls : [x.urls]).filter(u => !/^turn:.*:53(\?|$)/.test(u)) })).filter(x => x.urls.length);
+    if (turn.length) cfCache = { at: Date.now(), ice: turn };
+    return turn;
+  } catch (e) { console.error('[turn] Cloudflare :', e.message); return cfCache.ice; }
+}
+
+export function createCallManager({ io, store, env = process.env, ringMs = 60000, notify = null }) {
   const calls = new Map();
   const byKey = new Map();
   const room = id => `user-${id}`;
@@ -61,12 +81,19 @@ export function createCallManager({ io, store, env = process.env, ringMs = 45000
     byKey.set(call.key, call.id);
     for (const id of t.invitees) io.to(room(id)).emit('call:incoming', { callId: call.id, mode, from: pub(me), group: t.group });
     // Notification push : fait sonner / vibrer le téléphone quand l'application est fermée (sans effet si l'app est ouverte)
-    if (notify) for (const id of t.invitees) {
-      Promise.resolve(notify(id, { title: t.group ? t.group.name : me.name, body: mode === 'video' ? 'Appel vidéo entrant…' : 'Appel entrant…', tag: 'call-' + call.id, kind: 'call', url: '/?call=' + call.id }, { urgent: true, ttl: 40 })).catch(() => {});
+    if (notify) {
+      const payload = { title: t.group ? t.group.name : me.name, body: mode === 'video' ? 'Appel vidéo entrant…' : 'Appel entrant…', tag: 'call-' + call.id, kind: 'call', url: '/?call=' + call.id };
+      const ringAll = () => { for (const id of t.invitees) Promise.resolve(notify(id, payload, { urgent: true, ttl: 60 })).catch(() => {}); };
+      ringAll();
+      // L'appel continue de sonner chez l'appelant : on relance la notification tant que personne n'a décroché
+      for (const delay of [20000, 40000]) {
+        const tm = setTimeout(() => { if (calls.has(call.id) && call.everJoined.size < 2) ringAll(); }, delay);
+        if (tm.unref) tm.unref();
+      }
     }
     call.ringTimer = setTimeout(() => { if (call.everJoined.size < 2) end(call); }, ringMs);
     if (call.ringTimer.unref) call.ringTimer.unref();
-    return { callId: call.id, mode, ice: buildIceServers(env, userId), peers: [] };
+    return { callId: call.id, mode, ice: [...buildIceServers(env, userId), ...await cloudflareIce(env)], peers: [] };
   }
 
   async function join(socket, p) {
@@ -83,7 +110,7 @@ export function createCallManager({ io, store, env = process.env, ringMs = 45000
     call.participants.set(userId, { user: me, socketId: socket.id, signals: 0 });
     call.everJoined.add(userId);
     if (!call.connectedAt && call.everJoined.size >= 2) { call.connectedAt = Date.now(); clearTimeout(call.ringTimer); }
-    return { callId: call.id, mode: call.mode, ice: buildIceServers(env, userId), peers: others.map(([, v]) => pub(v.user)) };
+    return { callId: call.id, mode: call.mode, ice: [...buildIceServers(env, userId), ...await cloudflareIce(env)], peers: others.map(([, v]) => pub(v.user)) };
   }
 
   function signal(socket, p) {

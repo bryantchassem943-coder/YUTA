@@ -183,3 +183,35 @@ header{background:var(--hdr)}
 .instb{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}.instb .b{flex:1;min-width:0}.instb small{display:block;color:var(--mut)}
 .instA{margin:10px 0}.instA .btn{width:100%}
 .ppl{display:flex;align-items:center;gap:12px;padding:8px 4px}.ppl .b{flex:1;min-width:0}.ppl small{display:block;color:var(--mut)}
+
+/* Bulle d'appel façon WhatsApp */
+.mb.callb{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;min-width:210px;padding-bottom:8px}
+.mb.callb .cbi{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);grid-row:1/3}
+.mb.callb .cbi.bad{background:rgba(255,90,90,.22);color:#ff7a7a}
+.mb.callb .cbt{display:flex;flex-direction:column;gap:2px}.mb.callb .cbt b{font-size:16px}
+.mb.callb .cbt span{font-size:13px;opacity:.85}.mb.callb .cbt span.bad{color:#ff7a7a;opacity:1}
+.mb.callb small{grid-column:2;text-align:right}
+
+/* Répondre à un message (glisser) */
+.mb .rq{border-left:3px solid var(--acc);background:rgba(0,0,0,.2);border-radius:8px;padding:5px 9px;margin-bottom:6px;display:flex;flex-direction:column;font-size:13px}
+.mb .rq b{font-size:12.5px;color:var(--acc)}.mb.me .rq b{color:#fff}
+.mb .rq span{opacity:.8;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:230px}
+#rpb{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid rgba(255,255,255,.08);background:var(--card,rgba(20,20,30,.95))}
+#rpb .rpq{flex:1;min-width:0;border-left:3px solid var(--acc);padding-left:9px;display:flex;flex-direction:column;font-size:13px}
+#rpb .rpq b{color:var(--acc)}#rpb .rpq span{opacity:.75;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#rpb button{background:none;border:0;color:inherit;font-size:18px;padding:6px}
+
+/* Vibes : guides animés, son */
+body[data-tab=vibes] #me,body[data-tab=vibes] #mnu{display:none!important}
+.vhint{position:absolute;left:0;right:0;bottom:30%;z-index:9;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;animation:vfade .35s}
+.vhint span{background:rgba(0,0,0,.62);color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;max-width:84%;text-align:center}
+.vhint.top{bottom:auto;top:78px}.vhint.snd{bottom:auto;top:78px;align-items:flex-end;padding-right:12px}
+.vfing{font-size:54px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+.vfing.swipe{animation:vswipe 1.3s ease-in-out infinite}
+.vfing.dbl{animation:vdbl 1.2s ease-in-out infinite}
+.vring{position:absolute;right:60px;top:-6px;width:44px;height:44px;border-radius:50%;border:3px solid #fff;animation:vpulse 1.2s ease-out infinite}
+.vhint.top .vring.r2,.vhint.snd .vring{right:64px;top:-14px}
+@keyframes vfade{from{opacity:0}to{opacity:1}}
+@keyframes vswipe{0%{transform:translateY(60px);opacity:0}25%{opacity:1}80%{transform:translateY(-70px);opacity:1}100%{transform:translateY(-90px);opacity:0}}
+@keyframes vdbl{0%,100%{transform:scale(1)}15%{transform:scale(.8)}30%{transform:scale(1)}45%{transform:scale(.8)}60%{transform:scale(1)}}
+@keyframes vpulse{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.6);opacity:0}}

@@ -59,6 +59,12 @@ const __dirname = path.dirname(__filename);
 const app = express();
 app.disable('etag');
 app.set('trust proxy', 1); // derriere le proxy Render : IP client correcte pour le rate-limit
+// Derrière le relais Cloudflare (optionnel) : si le relais envoie le bon secret, on prend la vraie IP du visiteur pour les limites de requêtes
+app.use((req, _res, next) => {
+  const sec = process.env.EDGE_SECRET, ip = req.headers['cf-connecting-ip'];
+  if (sec && ip && req.headers['x-lt-edge'] === sec) Object.defineProperty(req, 'ip', { value: String(ip), configurable: true });
+  next();
+});
 const server = http.createServer(app);
 const io = new Server(server, {
   pingInterval: 10000,

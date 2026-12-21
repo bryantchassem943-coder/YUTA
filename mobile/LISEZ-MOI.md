@@ -1,6 +1,6 @@
 # Application Android Lifetime (APK avec sonnerie d'appel écran verrouillé)
 
-L'appli est une coque Android qui charge ton site (https://yuta-zblf.onrender.com) :
+L'appli est une coque Android qui charge ton site (https://lifetime.creat.workers.dev) :
 quand tu changes le site, l'appli est à jour sans refaire d'APK.
 Elle ajoute : notifications fiables (FCM), sonnerie d'appel même écran verrouillé, icône avec pastille.
 

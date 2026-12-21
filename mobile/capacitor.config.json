@@ -3,9 +3,9 @@
   "appName": "Lifetime",
   "webDir": "www",
   "server": {
-    "url": "https://yuta-zblf.onrender.com",
+    "url": "https://lifetime.creat.workers.dev",
     "cleartext": false,
-    "allowNavigation": ["yuta-zblf.onrender.com", "*.cloudinary.com"]
+    "allowNavigation": ["lifetime.creat.workers.dev", "yuta-zblf.onrender.com", "*.cloudinary.com"]
   },
   "android": { "allowMixedContent": false },
   "plugins": {

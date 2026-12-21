@@ -128,12 +128,13 @@ const text=typeof c==='string'&&!c.startsWith('data:')&&!st&&!LKV.test(c);
 const edit=mine&&dm&&m.id&&text&&!c.startsWith('::')&&!/^https:\/\//.test(c);
 const cust=st&&c.startsWith(ST.PRE+'https://')&&!ST.mine.some(s=>ST.PRE+s.url===c);
 const del=mine&&m.id&&c!=null&&!ai;
-const rows=[text&&['cp','copy','Copier'],edit&&['ed','edit','Modifier'],cust&&['stk','sticker','Ajouter à mes stickers'],!mine&&dm&&m.id&&c!=null&&['rp','flag','Signaler'],del&&['dl','trash','Supprimer']].filter(Boolean);
+const rows=[!ai&&m.id&&c!=null&&['rpl','reply','Répondre'],text&&['cp','copy','Copier'],edit&&['ed','edit','Modifier'],cust&&['stk','sticker','Ajouter à mes stickers'],!mine&&dm&&m.id&&c!=null&&['rp','flag','Signaler'],del&&['dl','trash','Supprimer']].filter(Boolean);
 if(!canRx&&!rows.length)return;
 sheet(`${canRx?`<div class="qrx">${ST.QUICK.map(e=>`<button data-q="${E(e)}" class="${mineRx===e?'on':''}">${e}</button>`).join('')}<button data-q="+" aria-label="Plus d’emojis">${ic('plus',22)}</button></div>`:''}${rows.length?`<div class="grp" style="margin-top:12px">${rows.map(r=>`<button class="item${r[0]==='dl'||r[0]==='rp'?' red':''}" data-k="${r[0]}">${ic(r[1],22)}<span>${r[2]}</span></button>`).join('')}</div>`:''}`);
 document.querySelectorAll('#sh [data-q]').forEach(b=>b.onclick=()=>{closeSheet();if(b.dataset.q==='+')ST.pickEmoji(e=>react(m,e));else react(m,b.dataset.q)});
 const act={
-cp:()=>{closeSheet();navigator.clipboard?navigator.clipboard.writeText(c).then(()=>toast('Message copié')):toast('Copie indisponible ici')},
+rpl:()=>{closeSheet();setReply(i)},
+cp:()=>{closeSheet();navigator.clipboard?navigator.clipboard.writeText(rpUnwrap(c)).then(()=>toast('Message copié')):toast('Copie indisponible ici')},
 ed:()=>{sheet(`<h2>Modifier le message</h2><input id="edt" maxlength="2000" value="${E(c)}" style="margin-top:10px"><button class="btn" id="edk">Enregistrer</button>`);$('edt').focus();
 const go=async()=>{const t=$('edt').value.trim();if(!t||t===c)return closeSheet();closeSheet();const r=await(await fetch('/api/messages/'+m.id,{method:'PUT',headers:hdr(),body:JSON.stringify({content:t})})).json();if(!r.success)toast(r.message||'Modification impossible');syncChat()};$('edk').onclick=go;$('edt').onkeydown=e=>{if(e.key==='Enter')go()}},
 stk:async()=>{closeSheet();try{await ST.addUrl(c.slice(ST.PRE.length));toast('Sticker ajouté à tes stickers')}catch(e){toast(e.message||'Ajout impossible')}},
@@ -146,6 +147,12 @@ if(e.target.closest('a,img,video,audio'))return;const b=e.target.closest('[data-
 $('cm').addEventListener('touchstart',e=>{const b=e.target.closest('[data-mi]');if(!b)return;const t=e.touches[0];lx=t.clientX;ly=t.clientY;lt=setTimeout(()=>{LPT=Date.now();msgMenu(+b.dataset.mi)},450)},{passive:true});
 $('cm').addEventListener('touchmove',e=>{const t=e.touches[0];if(Math.abs(t.clientX-lx)>8||Math.abs(t.clientY-ly)>8)clearTimeout(lt)},{passive:true});
 ['touchend','touchcancel'].forEach(n=>$('cm').addEventListener(n,()=>clearTimeout(lt),{passive:true}));
+let sw=null;
+$('cm').addEventListener('touchstart',e=>{const b=e.target.closest('[data-mi]');if(!b||e.touches.length>1){sw=null;return}const t=e.touches[0];sw={b,x:t.clientX,y:t.clientY,dx:0,on:false}},{passive:true});
+$('cm').addEventListener('touchmove',e=>{if(!sw)return;const t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;if(!sw.on){if(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)){sw=null;return}if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.5)sw.on=true;else return}
+sw.dx=Math.max(-90,Math.min(90,dx));sw.b.style.transition='none';sw.b.style.transform='translateX('+sw.dx+'px)'},{passive:true});
+const swEnd=()=>{if(!sw)return;const b=sw.b,go=sw.on&&Math.abs(sw.dx)>=60;b.style.transition='transform .2s';b.style.transform='';if(go){if(navigator.vibrate)navigator.vibrate(15);setReply(+b.dataset.mi)}sw=null};
+['touchend','touchcancel'].forEach(n=>$('cm').addEventListener(n,swEnd,{passive:true}));
 $('cm').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-mi]');if(!b)return;e.preventDefault();msgMenu(+b.dataset.mi)});
 $('cem').onclick=togglePanel;$('ct').onfocus=closePanel;
 const fmtN=n=>{n=+n||0;return n<1e3?String(n):n<1e4?(n/1e3).toFixed(1).replace('.',',').replace(',0','')+' K':n<1e6?Math.round(n/1e3)+' K':(n/1e6).toFixed(1).replace('.',',').replace(',0','')+' M'};window.fmtN=fmtN;
