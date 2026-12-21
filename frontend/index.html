@@ -156,6 +156,7 @@ const url=d2.checkout_url||(d2.data&&d2.data.checkout_url);if(!url)throw new Err
 catch(e){toast(e.message);b.disabled=false;b.textContent='Commander et payer'}}
 /* ---- Vibes : voir js/vibes.js ---- */
 const vurl=(u,t)=>u.replace('/upload/','/upload/'+t+'/');
+const isR2=u=>typeof u==='string'&&/^https:\/\/pub-[a-z0-9]+\.r2\.dev\//.test(u);
 /* ---- Outils partagés : envoi Cloudinary, signalement ---- */
 async function cloudUp(f,type,onp,forWhat){const s=await(await fetch('/api/videos/upload-signature?type='+type+(forWhat?'&for='+forWhat:''),{headers:hdr()})).json();if(!s.success)throw new Error(s.message||'Envoi indisponible');const p=s.data,fd=new FormData();
 fd.append('file',f);fd.append('api_key',p.apiKey);fd.append('timestamp',p.timestamp);fd.append('signature',p.signature);fd.append('folder',p.folder);fd.append('allowed_formats',p.allowed_formats);

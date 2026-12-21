@@ -4,6 +4,8 @@ import { asyncHandler, AppError } from '../middleware/errorHandler.js';
 import db from '../config/database.js';
 import { pushTo } from '../services/push.js';
 import { cloudinarySignature } from '../utils/cloudinary.js';
+import { r2Config, r2UploadUrl } from '../utils/r2.js';
+import crypto from 'crypto';
 import { tagsOf, buildProfile, pickFeed } from '../services/feedRank.js';
 
 const router = express.Router();
@@ -33,12 +35,23 @@ router.get('/upload-signature', verifyToken, asyncHandler(async (req, res) => {
   res.json({ success: true, data: { cloudName: cloud, apiKey: key, resourceType: image ? 'image' : 'video', ...params, signature: cloudinarySignature(params, secret) } });
 }));
 
+// Longues vidéos (films) : envoi direct vers le bucket R2 (pas de limite de 100 Mo de Cloudinary)
+router.get('/r2-upload', verifyToken, asyncHandler(async (req, res) => {
+  const cfg = r2Config();
+  if (!cfg) throw new AppError('Envoi des longues vidéos non configuré sur le serveur', 503);
+  const size = Number(req.query.size) || 0;
+  if (size < 1 || size > 2 * 1024 ** 3) throw new AppError('Fichier trop lourd (2 Go maximum)', 400);
+  const key = `films/${req.user.userId}-${Date.now()}-${crypto.randomBytes(5).toString('hex')}.mp4`;
+  res.json({ success: true, data: r2UploadUrl(cfg, key) });
+}));
+
 router.post('/', verifyToken, asyncHandler(async (req, res) => {
   const { url, publicId } = req.body;
   const kind = req.body.kind === 'image' ? 'image' : 'video';
   const caption = String(req.body.caption || '').trim().slice(0, 300);
   const prefix = `https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/${kind}/upload/`;
-  if (typeof url !== 'string' || !url.startsWith(prefix) || url.length > 500) throw new AppError(kind === 'image' ? 'Photo invalide' : 'Vidéo invalide', 400);
+  const r2 = r2Config(), isR2 = !!r2 && kind === 'video' && typeof url === 'string' && url.startsWith(r2.publicUrl + '/films/') && /^[A-Za-z0-9_\-.\/:]+$/.test(url);
+  if (typeof url !== 'string' || !(isR2 || url.startsWith(prefix)) || url.length > 500) throw new AppError(kind === 'image' ? 'Photo invalide' : 'Vidéo invalide', 400);
   const { n } = await db.one("SELECT COUNT(*)::int AS n FROM videos WHERE user_id = $1 AND created_at > NOW() - INTERVAL '24 hours'", [req.user.userId]);
   if (n >= 30) throw new AppError('Limite de 30 publications par jour atteinte', 429);
   const v = await db.one(

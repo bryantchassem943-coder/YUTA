@@ -1,10 +1,10 @@
 /* Vibes : fil plein écran de vidéos et de photos (Pour toi / Abonnements), j'aime (double appui), commentaires, enregistrés,
    partage, abonnements, pages des créateurs. Le fil « Pour toi » est classé par le serveur selon ce que la personne regarde et aime. */
 const Vibes=(()=>{
-const CLOUD=u=>typeof u==='string'&&/^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_-]+\/(image|video)\/upload\/[A-Za-z0-9_\-.\/,%]+$/.test(u);
+const CLOUD=u=>isR2(u)||typeof u==='string'&&/^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_-]+\/(image|video)\/upload\/[A-Za-z0-9_\-.\/,%]+$/.test(u);
 const EXT=/\.\w+$/,jpg=u=>u.replace(EXT,'.jpg');
-const poster=(p,w)=>jpg(vurl(p.url,'so_0,w_'+(w||720)));
-const thumb=p=>p.kind==='video'?jpg(vurl(p.url,'so_0,w_320,h_320,c_fill,q_auto')):p.url.replace('/upload/','/upload/w_320,h_320,c_fill,q_auto,f_auto/');
+const poster=(p,w)=>isR2(p.url)?'':jpg(vurl(p.url,'so_0,w_'+(w||720)));
+const thumb=p=>isR2(p.url)?'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320"><rect width="320" height="320" fill="#1b1230"/><path d="M125 105v110l90-55z" fill="#b79cff"/></svg>'):p.kind==='video'?jpg(vurl(p.url,'so_0,w_320,h_320,c_fill,q_auto')):p.url.replace('/upload/','/upload/w_320,h_320,c_fill,q_auto,f_auto/');
 const nameOf=p=>((p.firstName||'')+' '+(p.lastName||'')).trim()||'Utilisateur';
 let blocked=false,unlockT=0,sound=localStorage.getItem('lamello_vsound')!=='0',main=null,mode='foryou',kind='',tag='',built=false;
 const cap=p=>E(p.caption||'').replace(/#([\p{L}\p{N}_]{2,30})/gu,(m,t)=>`<span class="vtg" data-tag="${t}">${m}</span>`).replace(/\n/g,'<br>');
@@ -128,12 +128,16 @@ $('cmsd')&&($('cmsd').disabled=false)};
 $('cmsd').onclick=send;$('cmin').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}}}
 
 /* ================= Publier ================= */
+/* Longues vidéos : envoi direct vers R2 (lien signé fourni par le serveur) */
+async function r2Up(f,onp){const r=await(await fetch('/api/videos/r2-upload?size='+f.size,{headers:hdr()})).json();if(!r.success)throw new Error(r.message||'Envoi impossible');
+await new Promise((ok,ko)=>{const x=new XMLHttpRequest();x.open('PUT',r.data.uploadUrl);x.setRequestHeader('Content-Type','video/mp4');x.upload.onprogress=e=>{if(onp&&e.lengthComputable)onp(Math.round(e.loaded/e.total*100))};x.onload=()=>x.status<300?ok():ko(new Error('Envoi refusé ('+x.status+')'));x.onerror=()=>ko(new Error('Connexion interrompue : réessaie avec une meilleure connexion'));x.send(f)});
+return r.data.publicUrl}
 function pick(k){const f=document.createElement('input');f.type='file';f.accept=k==='image'?'image/*':'video/*';f.onchange=()=>{const x=f.files[0];if(x)preview(x,k)};f.click()}
 async function preview(f,k){try{let blob=f,url;
 if(k==='image'){if(!f.type.startsWith('image/'))return toast('Choisis une photo');blob=await shrinkTo(f,1600,.82,true);url=URL.createObjectURL(blob)}
-else{if(!f.type.startsWith('video/'))return toast('Choisis un fichier vidéo');if(f.size>100*1048576)return toast('Vidéo trop lourde (100 Mo maximum). Compresse-la d’abord, puis réessaie');if(await vdur(f)>2700)return toast('Vidéo trop longue (45 minutes maximum)');url=URL.createObjectURL(f)}
+else{if(!f.type.startsWith('video/'))return toast('Choisis un fichier vidéo');if(f.size>1536*1048576)return toast('Vidéo trop lourde (1,5 Go maximum)');if(await vdur(f)>2700)return toast('Vidéo trop longue (45 minutes maximum)');url=URL.createObjectURL(f)}
 sheet(`<h2>Aperçu avant publication</h2>${k==='image'?`<img src="${url}" alt="" style="width:100%;max-height:40vh;object-fit:contain;border-radius:12px;background:#000;margin-top:10px">`:`<video src="${url}" controls playsinline style="width:100%;max-height:40vh;border-radius:12px;background:#000;margin-top:10px"></video>`}<input id="vcap" maxlength="300" placeholder="Légende et #hashtags (facultatif)" style="margin-top:10px"><button class="btn" id="vpub">Publier pour tout le monde</button><p class="mut" id="vst" style="margin-top:8px">Cette publication sera visible par tous les utilisateurs.</p>`);
-$('vpub').onclick=async()=>{const b=$('vpub'),st=$('vst');b.disabled=true;try{const u=await cloudUp(blob,k==='image'?'image':'video',n=>st.textContent='Envoi '+n+' %',k==='image'?'post':undefined);
+$('vpub').onclick=async()=>{const b=$('vpub'),st=$('vst');b.disabled=true;try{const u=(k==='video'&&blob.size>95*1048576)?await r2Up(blob,n=>st.textContent='Envoi '+n+' %'):await cloudUp(blob,k==='image'?'image':'video',n=>st.textContent='Envoi '+n+' %',k==='image'?'post':undefined);
 const r=await(await fetch('/api/videos',{method:'POST',headers:hdr(),body:JSON.stringify({url:u,kind:k,caption:$('vcap').value})})).json();if(!r.success)throw new Error(r.message||'Publication impossible');
 closeSheet();toast('Publié');if(main&&!$('v-vibes').hidden)remount()}catch(e){toast(e.message||'Envoi impossible');b.disabled=false}}}catch(e){toast(e.message||'Fichier illisible')}}
 
