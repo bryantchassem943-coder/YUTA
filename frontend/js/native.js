@@ -19,4 +19,12 @@
   }
   start();
   setInterval(start, 6000);
+  // Demande le micro une fois, hors appel, pour que « Répondre » soit immédiat ensuite
+  setInterval(function () {
+    try {
+      if (!tk() || localStorage.getItem('lt_mic_asked') || !navigator.mediaDevices) return;
+      localStorage.setItem('lt_mic_asked', '1');
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) { s.getTracks().forEach(function (t) { t.stop(); }); }).catch(function () {});
+    } catch (e) {}
+  }, 15000);
 })();

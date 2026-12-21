@@ -49,7 +49,12 @@ function ring(d){if(callS||ringS){if(!d.group)csock.emit('call:decline',{callId:
 document.body.insertAdjacentHTML('beforeend',`<div id="ring"><div style="text-align:center">${ava(d.from.id,d.from.name,d.from.avatar,110)}<h2 style="margin-top:14px">${E(n)}</h2><p>${d.group?E(d.from.name)+' lance un appel '+(d.mode==='video'?'vidéo':'audio')+' de groupe':'Appel '+(d.mode==='video'?'vidéo':'audio')+' entrant'}</p></div>
 <div class="cbar"><button id="rrf" class="hang" aria-label="Refuser"><span style="display:inline-block;transform:rotate(135deg)">${ic('phone',26)}</span></button><button id="rac" class="acc" aria-label="Répondre">${ic(d.mode==='video'?'video':'phone',26)}</button></div></div>`);
 $('rrf').onclick=()=>{csock.emit('call:decline',{callId:d.callId});hideRing()};
-$('rac').onclick=async()=>{const x=ringS;hideRing();if(!x||callS)return;if(!(await getMedia(x.mode)))return;const r=await callAsk('call:join',{callId:x.callId});if(r.error){stopLocal();return toast(r.error)}enter(r,x.group?x.group.name:x.from.name)};
+$('rac').onclick=async()=>{const x=ringS;if(!x||callS)return;const bt=$('rac'),back=()=>{bt.disabled=false;bt.style.opacity=1};bt.disabled=true;bt.style.opacity=.55;toast('Connexion…');
+const ok=await Promise.race([getMedia(x.mode),new Promise(r=>setTimeout(()=>r('timeout'),10000))]);
+if(ok==='timeout'){back();stopLocal();return toast('Le micro ne répond pas. Autorise-le : Paramètres, Applications, Lifetime, Autorisations, Micro')}
+if(!ok){back();return}
+hideRing();let r;try{r=await callAsk('call:join',{callId:x.callId})}catch(e){stopLocal();return toast('Connexion impossible : réessaie')}
+if(!r||r.error){stopLocal();return toast((r&&r.error)||'Appel terminé')}enter(r,x.group?x.group.name:x.from.name)};
 tone(true);if(window.refreshCallBanner)refreshCallBanner()}
 function hideRing(){ringS=null;tone(false);const e=$('ring');if(e)e.remove()}
 function tone(on){clearInterval(ringTm);if(!on)return;const b=()=>{try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=480;g.gain.value=.08;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.4)}catch(e){}if(navigator.vibrate)navigator.vibrate(300)};b();ringTm=setInterval(b,1500)}
