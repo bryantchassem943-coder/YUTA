@@ -254,6 +254,23 @@ router.post('/chat', optionalAuth, limiter, asyncHandler(async (req, res) => {
 }));
 
 // Voix -> texte : la personne parle à Lama (message vocal), on renvoie le texte transcrit
+// Suggestions de légende + hashtags pour une publication Vibes
+router.post('/caption', optionalAuth, limiter, asyncHandler(async (req, res) => {
+  if (!req.user) throw new AppError('Connecte-toi pour utiliser cette aide', 401);
+  if (!process.env.GROQ_API_KEY) throw new AppError('Aide indisponible pour le moment', 503);
+  const hint = String(req.body.hint || '').trim().slice(0, 200);
+  const kind = req.body.kind === 'image' ? 'photo' : 'vidéo';
+  const r = await groq(GROQ_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+    body: JSON.stringify({ model: GROQ_MODEL, temperature: 0.9, max_tokens: 400, messages: [
+      { role: 'system', content: 'Tu écris des légendes courtes pour une appli sociale africaine francophone. Réponds UNIQUEMENT par 3 lignes, une légende par ligne (max 90 caractères, 1 emoji, 2 ou 3 hashtags en minuscules sans accents). Pas de numérotation, pas de guillemets.' },
+      { role: 'user', content: `Propose 3 légendes pour une ${kind}${hint ? ' à propos de : ' + hint : ''}.` }] }) });
+  if (!r.ok) throw new AppError('Aide indisponible pour le moment', 502);
+  const j = await r.json();
+  const txt = String(j.choices?.[0]?.message?.content || '').replace(/<think>[\s\S]*?<\/think>/g, '');
+  const list = txt.split('\n').map(x => x.replace(/^[\s\-*\d.)"]+|["\s]+$/g, '').trim()).filter(x => x.length > 3).slice(0, 3);
+  res.json({ success: true, data: list });
+}));
+
 router.post('/transcribe', optionalAuth, limiter, asyncHandler(async (req, res) => {
   if (!process.env.GROQ_API_KEY) throw new AppError('GROQ_API_KEY non configuree sur le serveur', 500);
   const m = /^data:audio\/([a-z0-9]+)(?:;[a-z0-9=.\-]+)*;base64,([A-Za-z0-9+/=]+)$/i.exec(String(req.body.audio || ''));

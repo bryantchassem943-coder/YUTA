@@ -222,3 +222,5 @@ body[data-tab=vibes] #me,body[data-tab=vibes] #mnu{display:none!important}
 .rcb .rcx{width:40px;height:40px;display:grid;place-items:center;color:#e5484d}.rcd{width:10px;height:10px;border-radius:50%;background:#e5484d;animation:rcp 1s infinite}.rct{font-variant-numeric:tabular-nums;font-size:17px}
 .rcs{flex:1;text-align:center;color:var(--mut,#777);font-size:13px;white-space:nowrap;overflow:hidden}.rcg{width:48px;height:48px;border-radius:50%;background:var(--acct,#6d28d9);color:#fff;display:grid;place-items:center;flex:none}
 @keyframes rcp{50%{opacity:.25}}
+
+#vsg{display:flex;flex-direction:column;gap:6px;margin-top:8px}.sgc{text-align:left;padding:10px 12px;border-radius:12px;background:rgba(127,127,127,.15);color:inherit;border:0;font-size:14px}
