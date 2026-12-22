@@ -14,7 +14,7 @@ function stopLocal(){if(localS){localS.getTracks().forEach(t=>t.stop());localS=n
 async function startCall(t,id,mode,title){if(callS||ringS)return toast('Un appel est déjà en cours');if(!(await getMedia(mode)))return;
 const r=await callAsk('call:start',t==='group'?{type:'group',groupId:id,mode}:{type:'dm',userId:id,mode});if(r.error){stopLocal();return toast(r.error)}enter(r,title)}
 async function joinActive(a,title){if(callS)return;if(!(await getMedia(a.mode)))return;const r=await callAsk('call:join',{callId:a.callId});if(r.error){stopLocal();return toast(r.error)}enter(r,title||'Appel de groupe')}
-function enter(r,title){callS={id:r.callId,mode:r.mode,ice:r.ice,peers:new Map(),t0:0,timer:null,muted:false,camOff:false,facing:'user'};
+function enter(r,title){clearCallNotif();callS={id:r.callId,mode:r.mode,ice:r.ice,peers:new Map(),t0:0,timer:null,muted:false,camOff:false,facing:'user'};
 document.body.insertAdjacentHTML('beforeend',`<div id="call"><div class="ctop"><b>${E(title||'Appel')}</b><br><span id="ctm">Appel en cours…</span><small id="cdbg" style="display:block;opacity:.55;font-size:11px;margin-top:4px"></small></div><div id="cg"></div><video id="lv" muted autoplay playsinline></video>
 <div class="cbar"><button id="cmu" aria-label="Micro">${ic('mic',24)}</button><button id="ccm" aria-label="Caméra">${ic('video',24)}</button><button id="cfl" aria-label="Changer de caméra">${ic('flip',24)}</button><button id="chg" class="hang" aria-label="Raccrocher"><span style="display:inline-block;transform:rotate(135deg)">${ic('phone',26)}</span></button></div></div>`);
 const hasV=localS.getVideoTracks().length>0;$('lv').srcObject=localS;$('lv').hidden=!hasV;$('ccm').hidden=$('cfl').hidden=!hasV;
@@ -46,7 +46,9 @@ async function flipCam(){if(!callS)return;callS.facing=callS.facing==='user'?'en
 for(const p of callS.peers.values()){const s=p.pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(s)await s.replaceTrack(nt)}
 localS.getVideoTracks().forEach(t=>{t.stop();localS.removeTrack(t)});localS.addTrack(nt);$('lv').srcObject=localS}catch(e){toast('Impossible de changer de caméra')}}
 function hangUp(){if(callS)callAsk('call:leave',{callId:callS.id});endLocal()}
-function endLocal(){if(!callS)return;clearInterval(callS.timer);for(const id of [...callS.peers.keys()])dropPeer(id);stopLocal();const el=$('call');if(el)el.remove();callS=null;load()}
+/* Arrêter la sonnerie de la notification dès qu'on décroche ou que l'appel finit (appli Android et web) */
+function clearCallNotif(){try{const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.PushNotifications;if(P&&P.removeAllDeliveredNotifications)P.removeAllDeliveredNotifications()}catch(e){}try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r&&r.getNotifications().then(l=>l.forEach(n=>{if(/call|appel/i.test((n.tag||'')+(n.title||'')+(n.body||'')))n.close()})))}catch(e){}}
+function endLocal(){clearCallNotif();if(!callS)return;clearInterval(callS.timer);for(const id of [...callS.peers.keys()])dropPeer(id);stopLocal();const el=$('call');if(el)el.remove();callS=null;load()}
 /* Appel entrant */
 function ring(d){if(callS||ringS){if(!d.group)csock.emit('call:decline',{callId:d.callId});return}ringS=d;const n=d.group?d.group.name:d.from.name;
 document.body.insertAdjacentHTML('beforeend',`<div id="ring"><div style="text-align:center">${ava(d.from.id,d.from.name,d.from.avatar,110)}<h2 style="margin-top:14px">${E(n)}</h2><p>${d.group?E(d.from.name)+' lance un appel '+(d.mode==='video'?'vidéo':'audio')+' de groupe':'Appel '+(d.mode==='video'?'vidéo':'audio')+' entrant'}</p></div>
@@ -59,7 +61,7 @@ if(!ok){back();return}
 hideRing();let r;try{r=await callAsk('call:join',{callId:x.callId})}catch(e){stopLocal();return toast('Connexion impossible : réessaie')}
 if(!r||r.error){stopLocal();return toast((r&&r.error)||'Appel terminé')}enter(r,x.group?x.group.name:x.from.name)};
 tone(true);if(window.refreshCallBanner)refreshCallBanner()}
-function hideRing(){ringS=null;tone(false);const e=$('ring');if(e)e.remove()}
+function hideRing(){clearCallNotif();ringS=null;tone(false);const e=$('ring');if(e)e.remove()}
 function tone(on){clearInterval(ringTm);if(!on)return;const b=()=>{try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=480;g.gain.value=.08;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.4)}catch(e){}if(navigator.vibrate)navigator.vibrate(300)};b();ringTm=setInterval(b,1500)}
 /* Bandeau « appel en cours » dans un groupe */
 async function refreshCallBanner(){const b=$('cbn');if(!b)return;if(!cur||cur.type!=='group'||callS){b.hidden=true;return}

@@ -8,7 +8,8 @@ const router = express.Router();
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b'; // texte : raisonnement + outils
-const GROQ_VISION_MODEL = process.env.GROQ_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct'; // quand l'utilisateur envoie une image
+// Quand l'utilisateur envoie une image. Groq a retiré Llama 4 Scout : on essaie dans l'ordre, jusqu'à trouver un modèle encore disponible
+const VISION_MODELS = [process.env.GROQ_VISION_MODEL, 'qwen/qwen3.6-27b', 'meta-llama/llama-4-maverick-17b-128e-instruct', 'meta-llama/llama-4-scout-17b-16e-instruct'].filter(Boolean);
 const GROQ_STT_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
 const GROQ_STT_MODEL = process.env.GROQ_STT_MODEL || 'whisper-large-v3-turbo'; // voix -> texte
 const IMG_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -180,7 +181,8 @@ router.post('/chat', optionalAuth, limiter, asyncHandler(async (req, res) => {
   }).filter(m => Array.isArray(m.content) || m.content);
   if (!safeMsgs.length) throw new AppError('Le champ messages est requis', 400);
 
-  const model = hasImage ? GROQ_VISION_MODEL : GROQ_MODEL;
+  let vi = 0;
+  let model = hasImage ? VISION_MODELS[0] : GROQ_MODEL;
   let conversation = [{ role: 'system', content: systemPrompt() }, ...safeMsgs];
   let lastProducts = [];
   let finalReply = null;
@@ -204,7 +206,8 @@ router.post('/chat', optionalAuth, limiter, asyncHandler(async (req, res) => {
 
     if (!groqRes.ok) {
       const errText = await groqRes.text();
-      console.error('[assistant] Groq', groqRes.status, errText.slice(0, 300));
+      console.error('[assistant] Groq', model, groqRes.status, errText.slice(0, 300));
+      if (hasImage && [400, 403, 404].includes(groqRes.status) && vi < VISION_MODELS.length - 1) { model = VISION_MODELS[++vi]; step--; continue; } // modèle retiré ou indisponible : on passe au suivant
       throw new AppError(hasImage ? 'Lama n’a pas pu lire cette image pour le moment' : 'Lama est indisponible pour le moment', 502);
     }
 
@@ -223,7 +226,7 @@ router.post('/chat', optionalAuth, limiter, asyncHandler(async (req, res) => {
         conversation.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
       }
     } else {
-      finalReply = msg.content;
+      finalReply = typeof msg.content === 'string' ? msg.content.replace(/<think>[\s\S]*?<\/think>/g, '').trim() : msg.content;
     }
   }
 
