@@ -108,7 +108,9 @@ router.get('/feed', verifyToken, asyncHandler(async (req, res) => {
          OR EXISTS (SELECT 1 FROM video_favs f WHERE f.video_id = v.id AND f.user_id = $1)
          OR EXISTS (SELECT 1 FROM video_comments c WHERE c.video_id = v.id AND c.user_id = $1 AND c.deleted_at IS NULL))
        ORDER BY v.created_at DESC LIMIT 300`, [uid]);
-    const out = pickFeed(cands, buildProfile(eng), { limit });
+    // Priorité absolue aux publications jamais vues ; les déjà vues ne servent qu'à compléter quand il n'y a plus assez de nouveautés
+    const unseen = cands.filter(c => !c.seen);
+    const out = pickFeed(unseen.length >= limit ? unseen : cands, buildProfile(eng), { limit });
     return res.json({ success: true, data: out.map(({ seen, skipped, ...p }) => p) });
   }
 

@@ -3,7 +3,9 @@
 const Vibes=(()=>{
 const CLOUD=u=>isR2(u)||typeof u==='string'&&/^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_-]+\/(image|video)\/upload\/[A-Za-z0-9_\-.\/,%]+$/.test(u);
 const EXT=/\.\w+$/,jpg=u=>u.replace(EXT,'.jpg');
-const poster=(p,w)=>isR2(p.url)?'':jpg(vurl(p.url,'so_0,w_'+(w||720)));
+const NET=()=>{const c=navigator.connection||{};return c.saveData||/(^|-)2g|3g/.test(c.effectiveType||'')?'low':'ok'};
+const VQ=()=>NET()==='low'?'f_auto,q_auto:low,w_360':'f_auto,q_auto:eco,w_540';   // moins de données : 540 px de large suffit sur téléphone
+const poster=(p,w)=>isR2(p.url)?'':jpg(vurl(p.url,'so_0,q_auto:low,w_'+(w||360)));
 const thumb=p=>isR2(p.url)?'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320"><rect width="320" height="320" fill="#1b1230"/><path d="M125 105v110l90-55z" fill="#b79cff"/></svg>'):p.kind==='video'?jpg(vurl(p.url,'so_0,w_320,h_320,c_fill,q_auto')):p.url.replace('/upload/','/upload/w_320,h_320,c_fill,q_auto,f_auto/');
 const nameOf=p=>((p.firstName||'')+' '+(p.lastName||'')).trim()||'Utilisateur';
 let blocked=false,unlockT=0,sound=localStorage.getItem('lamello_vsound')!=='0',main=null,mode='foryou',kind='',tag='',built=false;
@@ -23,7 +25,7 @@ const actHtml=p=>`<button class="va${p.liked?' on':''}" data-a="like" aria-label
 <button class="va" data-a="share" aria-label="Partager">${ic('share',32)}<span>${fmtN(p.shares)}</span></button>
 <button class="va" data-a="more" aria-label="Plus d’options">${ic('more',28)}</button>`;
 const botHtml=p=>`<div class="vwho"><button data-a="creator" class="vav" aria-label="Voir le profil">${ava(p.userId,nameOf(p),p.avatar,42,true)}</button><button data-a="creator" class="vnm">${E(nameOf(p))}</button>${p.mine?'':`<button class="vfl${p.following?' on':''}" data-a="follow">${p.following?'Abonné':'Suivre'}</button>`}</div>${p.caption?`<div class="vcap" data-a="cap">${cap(p)}</div>`:''}`;
-const itemHtml=(p,i)=>`<article class="vi" data-i="${i}"><div class="vm">${p.kind==='video'?`<video class="vv" playsinline loop preload="none" poster="${E(poster(p))}" data-src="${E(vurl(p.url,'f_auto,q_auto,w_720'))}"></video>`:`<div class="vbg" data-bg="${E(p.url.replace('/upload/','/upload/w_200,q_auto,f_auto/'))}"></div><img class="vimg" alt="" data-src="${E(p.url.replace('/upload/','/upload/w_1080,q_auto,f_auto/'))}">`}</div><div class="vsh"></div><div class="vact">${actHtml(p)}</div><div class="vbot">${botHtml(p)}</div>${p.kind==='video'?'<div class="vpg"><i></i></div>':''}<div class="vpl">${ic('play',54,true)}</div></article>`;
+const itemHtml=(p,i)=>`<article class="vi" data-i="${i}"><div class="vm">${p.kind==='video'?`<video class="vv" playsinline loop preload="none" poster="${E(poster(p))}" data-src="${E(vurl(p.url,VQ()))}"></video>`:`<div class="vbg" data-bg="${E(p.url.replace('/upload/','/upload/w_200,q_auto,f_auto/'))}"></div><img class="vimg" alt="" data-src="${E(p.url.replace('/upload/','/upload/w_900,q_auto:eco,f_auto/'))}">`}</div><div class="vsh"></div><div class="vact">${actHtml(p)}</div><div class="vbot">${botHtml(p)}</div>${p.kind==='video'?'<div class="vpg"><i></i></div>':''}<div class="vpl">${ic('play',54,true)}</div></article>`;
 function append(list){const at=S.items.length;list=list.filter(p=>CLOUD(p.url));S.items.push(...list);root.querySelector('.vemp')&&root.querySelector('.vemp').remove();
 root.insertAdjacentHTML('beforeend',list.map((p,k)=>itemHtml(p,at+k)).join(''));list.forEach((p,k)=>S.io.observe(el(at+k)));return list.length}
 function refresh(p){S.items.forEach((q,i)=>{if(q.id===p.id){const e=el(i);if(e){e.querySelector('.vact').innerHTML=actHtml(q);e.querySelector('.vbot').innerHTML=botHtml(q)}}else if(q.userId===p.userId&&q!==p){q.following=p.following;const e=el(i);if(e)e.querySelector('.vbot').innerHTML=botHtml(q)}})}
@@ -39,8 +41,9 @@ catch(e){if(!S.items.length){const c=cfg.cache!==false?await KV.get(cacheKey()):
 S.busy=false;if(S.end&&!S.items.length&&!root.querySelector('.vemp'))root.innerHTML=cfg.empty?cfg.empty():'<div class="vemp"><p>Aucune publication pour le moment.</p></div>'}
 /* lecture, son, signaux */
 function srcs(i){S.items.forEach((p,k)=>{const e=el(k);if(!e)return;const d=Math.abs(k-i),v=e.querySelector('video'),im=e.querySelector('img.vimg'),bg=e.querySelector('.vbg');
-if(d<=1){if(v&&!v.src)v.src=v.dataset.src;if(im&&!im.src)im.src=im.dataset.src;if(bg&&!bg.style.backgroundImage)bg.style.backgroundImage=`url("${bg.dataset.bg}")`}
-else if(d>=3){if(v&&v.src){v.removeAttribute('src');v.load()}if(im&&im.src&&d>=5)im.removeAttribute('src')}})}
+const near=d===0||(k>i&&d===1&&NET()==='ok');
+if(near){if(v&&!v.src)v.src=v.dataset.src;if(im&&!im.src)im.src=im.dataset.src;if(bg&&!bg.style.backgroundImage)bg.style.backgroundImage=`url("${bg.dataset.bg}")`}
+else if(d>=2){if(v&&v.src){v.removeAttribute('src');v.load()}if(im&&im.src&&d>=5)im.removeAttribute('src')}})}
 function play(e){const v=e.querySelector('video');if(!v)return;if(!v.src)v.src=v.dataset.src;v.muted=!sound;e.classList.remove('paused');
 const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{if(!v.muted){v.muted=true;sound=false;blocked=true;sync();hintSound()}v.play().catch(()=>{})})}
 /* Le navigateur peut refuser le son avant le premier geste : on démarre muet, puis le premier toucher active le son */
@@ -213,6 +216,13 @@ document.addEventListener('keydown',e=>{const A=current();if(!A||!$('ov').hidden
 if(e.key==='ArrowDown'){e.preventDefault();A.next(1)}else if(e.key==='ArrowUp'){e.preventDefault();A.next(-1)}else if(e.key==='m'||e.key==='M')toggleSound();else if(e.key===' '){e.preventDefault();A.toggle()}else if(e.key==='l'||e.key==='L')A.like();
 else if(e.key==='Escape'){if(viewEl)closeView();else if(pageEl)closePage()}});
 /* Appelé par show() à chaque changement d'onglet */
-function tab(v){measure();if(v!=='vibes'){if(main)main.pause();return}if(!built)build();if(!main)remount();else if(!pageEl&&!viewEl)main.resume()}
+let leftAt=0;
+function tab(v){measure();if(v!=='vibes'){if(main){main.pause();leftAt=Date.now()}return}if(!built)build();
+if(!main)remount();else if(!pageEl&&!viewEl){if(leftAt&&Date.now()-leftAt>120000&&mode==='foryou'&&!tag){leftAt=0;toast('Nouvelles vidéos pour toi');remount()}else main.resume()}}
+/* Tirer vers le bas depuis la première vidéo = nouveau fil */
+(()=>{let y0=null,dy=0;const sl=()=>$('vsl');
+document.addEventListener('touchstart',e=>{const s=sl();y0=null;if(!s||$('v-vibes').hidden||pageEl||viewEl||!s.contains(e.target)||s.scrollTop>4)return;y0=e.touches[0].clientY;dy=0},{passive:true});
+document.addEventListener('touchmove',e=>{if(y0===null)return;dy=e.touches[0].clientY-y0},{passive:true});
+document.addEventListener('touchend',()=>{if(y0!==null&&dy>110&&mode==='foryou'&&!tag){toast('Actualisation…');remount()}y0=null;dy=0},{passive:true})})();
 return{tab,openPost,openCreator,openSaved,setTag,closeView,closePage}})();
 window.Vibes=Vibes;
