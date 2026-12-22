@@ -63,7 +63,7 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const ios=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
 async function install(){if(deferred){deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;installUI();return}
 sheet(`<h2>Installer Lifetime</h2><p style="margin:10px 0">${ios()?'Dans Safari, touche le bouton <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>.':'Dans Chrome, ouvre le menu <b>⋮</b> en haut à droite, puis touche <b>Installer l’application</b> (ou <b>Ajouter à l’écran d’accueil</b>).'}</p><p class="mut" style="font-size:12px">Ouvre le lien dans Chrome (pas dans WhatsApp ou Facebook) pour voir cette option.</p>`)}
-function installUI(){if(standalone())return;const a=$('instA');if(a){a.hidden=false;a.innerHTML=`<button class="btn" id="instBtn">${ic('download',20)} Installer l’application</button>`;$('instBtn').onclick=install}
+function installUI(){if(standalone()||window.LT_NATIVE||/; wv\)/.test(navigator.userAgent)){const a=$('instA');if(a)a.hidden=true;const b=$('instb');if(b)b.hidden=true;return}const a=$('instA');if(a){a.hidden=false;a.innerHTML=`<button class="btn" id="instBtn">${ic('download',20)} Installer l’application</button>`;$('instBtn').onclick=install}
 const b=$('instb');if(b&&token&&!localStorage.getItem('lt_inst_no')){b.hidden=false;b.innerHTML=`<span>${ic('download',20)}</span><div class="b"><b>Installe Lifetime</b><small>Icône sur l’écran d’accueil, plus rapide</small></div><button class="btn" id="iyes" style="width:auto;padding:8px 12px">Installer</button><button id="ino" aria-label="Plus tard">${ic('close',18)}</button>`;$('iyes').onclick=install;$('ino').onclick=()=>{b.hidden=true;localStorage.setItem('lt_inst_no','1')}}}
 /* Lien d'invitation signé */
 async function invite(){let code=me.id;try{code=(await api('GET','/api/contacts/invite-code')).code}catch(e){}
@@ -93,3 +93,8 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
 return{installUI,install,addContact,people,sync,onSearch,newChat,invite,redeem,inviter,request,pushOn,pushOff,pushBanner,openUrl,get list(){return list},nm}
 })();
 window.CT=CT;
+
+/* Oeil : voir / cacher le mot de passe */
+(()=>{const b=document.getElementById('pwe'),i=document.getElementById('pw');if(!b||!i)return;
+const on='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',off='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.06-5.94M9.9 4.24A10.9 10.9 0 0 1 12 4c7 0 11 7 11 7a19.9 19.9 0 0 1-3.17 4.19M14.12 14.12a3 3 0 1 1-4.24-4.24M1 1l22 22"/></svg>';
+b.innerHTML=on;b.onclick=()=>{const show=i.type==='password';i.type=show?'text':'password';b.innerHTML=show?off:on;b.setAttribute('aria-label',show?'Cacher le mot de passe':'Afficher le mot de passe');i.focus()}})();

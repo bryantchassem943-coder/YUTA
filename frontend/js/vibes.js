@@ -49,7 +49,7 @@ const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{if(!v.muted){v.muted=true;sound=
 /* Le navigateur peut refuser le son avant le premier geste : on démarre muet, puis le premier toucher active le son */
 function wantSound(){try{return localStorage.getItem('lamello_vsound')!=='0'}catch(e){return true}}
 function unlockSound(){if(!blocked)return false;blocked=false;if(!wantSound())return false;sound=true;sync();unlockT=Date.now();document.querySelectorAll('.vhint.snd').forEach(x=>x.remove());const it=el(S.act),v=it&&it.querySelector('video');if(v){v.muted=false;v.play().catch(()=>{})}return true}
-function hintSound(){const h=$('v-vibes');if(!h||h.querySelector('.vhint.snd'))return;h.insertAdjacentHTML('beforeend','<div class="vhint snd"><i class="vring"></i><span>Touche l’écran pour activer le son</span></div>');setTimeout(()=>document.querySelectorAll('.vhint.snd').forEach(x=>x.remove()),6000)}
+function hintSound(){const h=$('v-vibes');if(!h||h.querySelector('.vhint.snd'))return;h.insertAdjacentHTML('beforeend','<div class="vhint snd"><div class="vfing up">👆</div><span>Touche l’écran pour activer le son</span></div>');setTimeout(()=>document.querySelectorAll('.vhint.snd').forEach(x=>x.remove()),9000)}
 /* Petit guide animé la première fois : glisser, double appui, son */
 function tour(){let done='1';try{done=localStorage.getItem('lt_vibes_tour')}catch(e){}if(done)return;try{localStorage.setItem('lt_vibes_tour','1')}catch(e){}
 const h=$('v-vibes');if(!h)return;const steps=[
@@ -60,10 +60,11 @@ let k=0;const stop=()=>{k=99;h.querySelectorAll('.vhint.tr').forEach(x=>x.remove
 const next=()=>{h.querySelectorAll('.vhint.tr').forEach(x=>x.remove());if(k>=steps.length)return;h.insertAdjacentHTML('beforeend',steps[k][0]);const d=steps[k][1];k++;setTimeout(next,d)};
 setTimeout(next,900);h.addEventListener('touchmove',stop,{once:true,passive:true})}
 function sync(){document.querySelectorAll('.vv').forEach(v=>v.muted=!sound);document.querySelectorAll('[data-v="snd"]').forEach(b=>b.innerHTML=sndIcon())}
-function leave(i){if(i<0)return;const p=S.items[i],e=el(i);if(!p||!e)return;const v=e.querySelector('video'),sec=(Date.now()-S.t0)/1000;let w;
+function leave(i){if(i<0)return;clearTimeout(S.seenT);const p=S.items[i],e=el(i);if(!p||!e)return;const v=e.querySelector('video'),sec=(Date.now()-S.t0)/1000;let w;
 if(v){v.pause();const d=v.duration||0;w=p._loops?1:d?Math.min(1,(p._max||0)/d):0}else w=Math.min(1,sec/4);
 if(sec>.4)fetch('/api/videos/'+p.id+'/signal',{method:'POST',headers:hdr(),body:JSON.stringify({watched:w,skipped:sec<1.5&&w<.25})}).catch(()=>{})}
 function activate(i){if(S.paused||i===S.act||!S.items[i])return;leave(S.act);S.act=i;S.t0=Date.now();srcs(i);const e=el(i),p=S.items[i];play(e);
+S.seenT=setTimeout(()=>{if(S.act===i&&!p._sn){p._sn=1;fetch('/api/videos/'+p.id+'/signal',{method:'POST',headers:hdr(),body:JSON.stringify({watched:.05,skipped:false})}).catch(()=>{})}},1200);
 if(!p._v){p._v=1;fetch('/api/videos/'+p.id+'/view',{method:'POST',headers:hdr()}).catch(()=>{})}
 if(i>=S.items.length-3)more();if(i===0&&!cfg.noMore)tour();cfg.onActive&&cfg.onActive(p)}
 S.io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting&&x.intersectionRatio>=.6)activate(+x.target.dataset.i)}),{root,threshold:[.6,.9]});
@@ -221,8 +222,8 @@ function tab(v){measure();if(v!=='vibes'){if(main){main.pause();leftAt=Date.now(
 if(!main)remount();else if(!pageEl&&!viewEl){if(leftAt&&Date.now()-leftAt>120000&&mode==='foryou'&&!tag){leftAt=0;toast('Nouvelles vidéos pour toi');remount()}else main.resume()}}
 /* Tirer vers le bas depuis la première vidéo = nouveau fil */
 (()=>{let y0=null,dy=0;const sl=()=>$('vsl');
-document.addEventListener('touchstart',e=>{const s=sl();y0=null;if(!s||$('v-vibes').hidden||pageEl||viewEl||!s.contains(e.target)||s.scrollTop>4)return;y0=e.touches[0].clientY;dy=0},{passive:true});
+document.addEventListener('touchstart',e=>{const s=sl();y0=null;if(!s||$('v-vibes').hidden||pageEl||viewEl||!s.contains(e.target)||s.scrollTop>4||!main||main.S.act>0)return;y0=e.touches[0].clientY;dy=0},{passive:true});
 document.addEventListener('touchmove',e=>{if(y0===null)return;dy=e.touches[0].clientY-y0},{passive:true});
-document.addEventListener('touchend',()=>{if(y0!==null&&dy>110&&mode==='foryou'&&!tag){toast('Actualisation…');remount()}y0=null;dy=0},{passive:true})})();
+document.addEventListener('touchend',()=>{if(y0!==null&&dy>110&&mode==='foryou'&&!tag&&main&&main.S.act<=0&&$('vsl').scrollTop<=4){toast('Actualisation…');remount()}y0=null;dy=0},{passive:true})})();
 return{tab,openPost,openCreator,openSaved,setTag,closeView,closePage}})();
 window.Vibes=Vibes;

@@ -5,7 +5,7 @@ const LKV=/^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_-]+\/video\/upload\/[A-Za
 const LKAU=/^data:audio\/(webm|ogg|mpeg|mp4|wav|x-m4a)(;codecs=[a-z0-9.,]+)?;base64,[A-Za-z0-9+\/=]+$/i;
 function voice(c,m,i,mine){let x=(m.id||i+7)*2654435761>>>0;const bars=Array.from({length:34},(_,k)=>{x=(x*1664525+1013904223)>>>0;const h=5+((x>>>8)%19)*(1-Math.abs(k-17)/38);return `<i style="height:${Math.round(h)}px"></i>`}).join('');
 const who=mine?me:{id:cur&&cur.id,firstName:cur&&cur.name,avatar:cur&&cur.av};const av=cur&&cur.type==='dm'&&!mine?ava(cur.id,cur.name,cur.av,40,true):ava(me.id,me.firstName,me.avatar,40,true);
-return `<div class="vn"><button class="vnp" data-vn aria-label="Lecture">${ic('play',22)}</button><div class="vnb"><div class="vnw" style="--p:0">${bars}</div><span class="vnt">0:00</span></div><div class="vna">${av}<span class="vnm">${ic('mic',12)}</span></div><button class="vns" data-vs>1×</button><audio preload="metadata" src="${c}"></audio></div>`}
+return `<div class="vn"><button class="vnp" data-vn aria-label="Lecture">${ic('play',22)}</button><div class="vnb"><div class="vnw" style="--p:0">${bars}</div><span class="vnt">0:00</span></div><div class="vna">${av}<span class="vnmic">${ic('mic',12)}</span></div><button class="vns" data-vs>1×</button><audio preload="metadata" src="${c}"></audio></div>`}
 const isPic=c=>typeof c==='string'&&(CIMG.test(c)||/^data:image\//.test(c));
 const CIMG=/^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\/[A-Za-z0-9_\-.\/,%]+$/;
 const RPRE=/^::re::([^:]*)::([\s\S]*)$/;let rpl=null;
@@ -42,7 +42,7 @@ const stk=c!=null&&ST.isSticker(c),big=!stk&&emojiOnly(c);let h;
 if(c==null)h='<i class="mut">Message supprimé</i>';else if(c===''||c==='data:media')h='<i class="mut">Média non téléchargé : ouvre la conversation avec une connexion</i>';
 else if(stk)h=ST.render(c,150);
 else if(LKV.test(c))h=`<video controls playsinline preload="metadata" src="${E(vurl(c,'f_auto,q_auto,w_480'))}" style="max-width:240px;border-radius:12px;display:block"></video>`;
-else if(CIMG.test(c))h=`<img src="${E(th(c,520))}" data-big="${E(th(c,1600))}" loading="lazy" alt="Photo" style="max-width:230px;border-radius:12px;display:block;cursor:zoom-in">`;
+else if(CIMG.test(c))h=`<img src="${E(th(c,520))}" data-big="${E(th(c,1600))}" loading="lazy" alt="Photo" onload="this.style.minHeight=0;this.style.background='none'" style="width:230px;max-width:100%;min-height:170px;background:rgba(127,127,127,.22);object-fit:cover;border-radius:12px;display:block;cursor:zoom-in">`;
 else if(LKAU.test(c))h=voice(c,m,i,mine);
 else if(c.startsWith('data:'))h=lkRenderMedia(c,'openImg','max-width:230px','max-width:230px;border-radius:12px;display:block','');
 else h=big?`<span class="bigemo">${E(c.trim())}</span>`:txt(c);
@@ -114,10 +114,16 @@ if(f.type.startsWith('image/')){if(cur&&cur.type==='ai'){aimgPending=await shrin
 try{toast('Envoi de la photo…');const bl=await shrink(f,true);const u=await cloudUp(bl,'image',null,'chat');return sendMsg(u)}catch(x){return sendMsg(await shrink(f))}}
 if(f.type.startsWith('video/')){if(f.size>100*1048576)return toast('Vidéo trop lourde (100 Mo maximum). Compresse-la d’abord, puis réessaie');if(await vdur(f)>2700)return toast('Vidéo trop longue (45 minutes maximum)');const u=await cloudUp(f,'video',p=>toast('Envoi '+p+' %'));return sendMsg(u)}
 toast('Choisis une photo ou une vidéo')}catch(x){toast(x.message||'Envoi impossible')}};
-$('cmic').onclick=async()=>{if(rec){rec.stop();return}if(!window.MediaRecorder||!navigator.mediaDevices)return toast('Micro non pris en charge ici');
-try{const st=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];rec=new MediaRecorder(st);rec.ondataavailable=e=>chunks.push(e.data);
-rec.onstop=async()=>{st.getTracks().forEach(t=>t.stop());const b=new Blob(chunks,{type:rec.mimeType});rec=null;$('cmic').innerHTML=ic('mic',22);clearTimeout(rt);if(b.size>4e6)return toast('Message vocal trop long');
-if(cur&&cur.type==='ai')return lamaVoice(b);sendMsg(await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)}))};rec.start();$('cmic').innerHTML=ic('stop',22);rt=setTimeout(()=>rec&&rec.stop(),60000)}catch(e){toast('Micro refusé')}};
+let canc=false,rtick=0,rbar=null;
+function recUI(on){const cf=document.querySelector('.cf');if(rbar){rbar.remove();rbar=null}clearInterval(rtick);cf.classList.toggle('recing',on);if(!on)return;
+const t0=Date.now();rbar=document.createElement('div');rbar.className='rcb';rbar.innerHTML=`<button class="rcx" aria-label="Annuler">${ic('trash',22)}</button><span class="rcd"></span><b class="rct">0:00</b><span class="rcs">‹ Glisse pour annuler</span><button class="rcg" aria-label="Envoyer le message vocal">${ic('send',24)}</button>`;cf.appendChild(rbar);
+const tt=rbar.querySelector('.rct');rtick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);tt.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},250);
+rbar.querySelector('.rcx').onclick=()=>{canc=true;rec&&rec.stop()};rbar.querySelector('.rcg').onclick=()=>rec&&rec.stop();
+let x0=null;rbar.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});rbar.addEventListener('touchmove',e=>{if(x0===null)return;const d=x0-e.touches[0].clientX;rbar.style.transform=d>0?`translateX(${-Math.min(d,140)}px)`:'';rbar.style.opacity=d>0?1-Math.min(d,140)/220:1;if(d>110){x0=null;canc=true;rec&&rec.stop()}},{passive:true});rbar.addEventListener('touchend',()=>{x0=null;rbar&&(rbar.style.transform='',rbar.style.opacity='')})}
+$('cmic').onclick=async()=>{if(rec)return;if(!window.MediaRecorder||!navigator.mediaDevices)return toast('Micro non pris en charge ici');
+try{const st=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];canc=false;rec=new MediaRecorder(st);rec.ondataavailable=e=>chunks.push(e.data);
+rec.onstop=async()=>{st.getTracks().forEach(t=>t.stop());const b=new Blob(chunks,{type:rec.mimeType});rec=null;recUI(false);clearTimeout(rt);if(canc)return toast('Message vocal annulé');if(b.size<800)return;if(b.size>4e6)return toast('Message vocal trop long');
+if(cur&&cur.type==='ai')return lamaVoice(b);sendMsg(await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)}))};rec.start();recUI(true);rt=setTimeout(()=>rec&&rec.stop(),60000)}catch(e){toast('Micro refusé')}};
 const fmt=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const vsync=a=>{const b=a.closest('.vn');if(!b)return;const d=isFinite(a.duration)?a.duration:0;b.querySelector('.vnw').style.setProperty('--p',d?a.currentTime/d:0);b.querySelector('.vnt').textContent=fmt(a.paused&&!a.currentTime?d:a.currentTime);b.classList.toggle('pl',!a.paused);{const bs=b.querySelectorAll('.vnw i'),k=Math.round((d?a.currentTime/d:0)*bs.length);bs.forEach((x,j)=>x.style.opacity=j<k?1:.35)}b.querySelector('.vnp').innerHTML=ic(a.paused?'play':'pause',22)};
 document.addEventListener('loadedmetadata',e=>{const a=e.target;if(a.tagName!=='AUDIO')return;if(a.duration===Infinity){a.dataset.fix='1';a.currentTime=1e101}else vsync(a)},true);

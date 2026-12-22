@@ -15,6 +15,8 @@ public class MainActivity extends BridgeActivity {
         // Permet d'afficher l'écran d'appel par-dessus l'écran verrouillé
         setShowWhenLocked(true);
         setTurnScreenOn(true);
+        // Vidéos Vibes avec le son dès le début, sans toucher l'écran
+        try { getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false); } catch (Exception e) { }
         route(getIntent());
     }
 

@@ -96,12 +96,11 @@ router.get('/feed', verifyToken, asyncHandler(async (req, res) => {
        LEFT JOIN video_signals s ON s.video_id = v.id AND s.user_id = $1::int
        WHERE ${where.join(' AND ')} ORDER BY v.created_at DESC LIMIT 200`, params));
     const eng = await db.manyOrNone(
-      `SELECT v.user_id AS "userId", v.caption,
+      `SELECT v.user_id AS "userId", v.caption, v.kind,
          (CASE WHEN EXISTS (SELECT 1 FROM video_likes l WHERE l.video_id = v.id AND l.user_id = $1) THEN 3 ELSE 0 END
         + CASE WHEN EXISTS (SELECT 1 FROM video_favs f WHERE f.video_id = v.id AND f.user_id = $1) THEN 3 ELSE 0 END
         + CASE WHEN EXISTS (SELECT 1 FROM video_comments c WHERE c.video_id = v.id AND c.user_id = $1 AND c.deleted_at IS NULL) THEN 2 ELSE 0 END
-        + CASE WHEN COALESCE(s.watched, 0) >= 0.8 THEN 1 ELSE 0 END
-        - CASE WHEN COALESCE(s.skipped, false) THEN 1 ELSE 0 END) AS weight
+        + CASE WHEN COALESCE(s.skipped, false) THEN -1.5 ELSE COALESCE(s.watched, 0) * 2.5 END) AS weight
        FROM videos v LEFT JOIN video_signals s ON s.video_id = v.id AND s.user_id = $1
        WHERE v.is_active AND (s.user_id IS NOT NULL
          OR EXISTS (SELECT 1 FROM video_likes l WHERE l.video_id = v.id AND l.user_id = $1)
@@ -110,7 +109,12 @@ router.get('/feed', verifyToken, asyncHandler(async (req, res) => {
        ORDER BY v.created_at DESC LIMIT 300`, [uid]);
     // Priorité absolue aux publications jamais vues ; les déjà vues ne servent qu'à compléter quand il n'y a plus assez de nouveautés
     const unseen = cands.filter(c => !c.seen);
-    const out = pickFeed(unseen.length >= limit ? unseen : cands, buildProfile(eng), { limit });
+    const prof = buildProfile(eng);
+    let out = pickFeed(unseen, prof, { limit });
+    if (out.length < limit) { // plus assez de nouveautés : on complète avec les déjà vues, tout à la fin
+      const have = new Set(out.map(p => p.id));
+      out = out.concat(pickFeed(cands.filter(c => c.seen && !have.has(c.id)), prof, { limit: limit - out.length }));
+    }
     return res.json({ success: true, data: out.map(({ seen, skipped, ...p }) => p) });
   }
 
