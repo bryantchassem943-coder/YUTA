@@ -37,6 +37,23 @@ export async function cloudflareIce(env = process.env, fetchFn = globalThis.fetc
   } catch (e) { console.error('[turn] Cloudflare :', e.message); return cfCache.ice; }
 }
 
+// Outil de diagnostic : dit pourquoi le TURN Cloudflare n'est pas utilisé (aucun secret n'est renvoyé)
+export async function turnCheck(env = process.env, fetchFn = globalThis.fetch) {
+  const out = { id: !!env.CLOUDFLARE_TURN_KEY_ID, token: !!env.CLOUDFLARE_TURN_KEY_TOKEN,
+    variablesVues: Object.keys(env).filter(k => /TURN|CLOUDFLARE/i.test(k)).sort() };
+  if (!out.id || !out.token) { out.probleme = 'Variable manquante ou mal écrite dans Render (voir variablesVues)'; return out; }
+  try {
+    const r = await fetchFn(`https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(env.CLOUDFLARE_TURN_KEY_ID)}/credentials/generate-ice-servers`, {
+      method: 'POST', headers: { Authorization: `Bearer ${env.CLOUDFLARE_TURN_KEY_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 600 }) });
+    out.statut = r.status;
+    const t = await r.text();
+    if (!r.ok) { out.probleme = 'Cloudflare refuse ces identifiants'; out.reponse = t.slice(0, 200); return out; }
+    const d = JSON.parse(t), list = Array.isArray(d.iceServers) ? d.iceServers : [d.iceServers];
+    out.serveursTurn = list.filter(x => x && x.credential).length; out.ok = out.serveursTurn > 0;
+  } catch (e) { out.probleme = 'Appel impossible : ' + e.message; }
+  return out;
+}
+
 export function createCallManager({ io, store, env = process.env, ringMs = 60000, notify = null }) {
   const calls = new Map();
   const byKey = new Map();

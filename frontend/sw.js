@@ -1,6 +1,6 @@
 // Service worker LIFETIME : l'app s'ouvre sans connexion (coquille en cache), catalogue lisible hors ligne.
 // Jamais de cache pour l'auth, paiements, messages, commandes, KYC, assistant ni pour le temps réel (socket.io).
-const V = 'lifetime-v20';
+const V = 'lifetime-v21';
 const MEDIA = 'lamello-media-v1';
 const SHELL = ['/js/store.js', '/', '/index.html', '/css/lamello.css', '/js/safe.js', '/js/icons.js', '/js/stickers.js', '/js/chatlist.js', '/js/chat.js', '/js/chatx.js', '/js/groups.js', '/js/account.js', '/js/vibes.js', '/js/contacts.js', '/js/call.js', '/socket.io/socket.io.js', '/manifest.webmanifest', '/offline.html', '/icons/logo-header.png', '/icons/logo-full.png', '/icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))).then(() => self.skipWaiting())); });

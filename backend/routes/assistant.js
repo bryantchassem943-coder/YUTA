@@ -152,6 +152,20 @@ async function groq(url, init, ms = 45000) {
   finally { clearTimeout(t); }
 }
 
+// Diagnostic : teste chaque modèle d'images avec une minuscule image (aucun secret renvoyé)
+router.get('/vision-check', asyncHandler(async (_req, res) => {
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const out = { cle: !!process.env.GROQ_API_KEY, modeles: [] };
+  for (const m of VISION_MODELS) {
+    try {
+      const r = await groq(GROQ_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+        body: JSON.stringify({ model: m, max_tokens: 20, messages: [{ role: 'user', content: [{ type: 'text', text: 'Quelle couleur ?' }, { type: 'image_url', image_url: { url: png } }] }] }) }, 20000);
+      out.modeles.push({ modele: m, statut: r.status, detail: r.ok ? 'OK' : (await r.text()).slice(0, 160) });
+    } catch (e) { out.modeles.push({ modele: m, erreur: e.message }); }
+  }
+  res.json(out);
+}));
+
 router.post('/chat', optionalAuth, limiter, asyncHandler(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const { messages } = req.body;
