@@ -15,7 +15,7 @@ async function startCall(t,id,mode,title){if(callS||ringS)return toast('Un appel
 const r=await callAsk('call:start',t==='group'?{type:'group',groupId:id,mode}:{type:'dm',userId:id,mode});if(r.error){stopLocal();return toast(r.error)}enter(r,title)}
 async function joinActive(a,title){if(callS)return;if(!(await getMedia(a.mode)))return;const r=await callAsk('call:join',{callId:a.callId});if(r.error){stopLocal();return toast(r.error)}enter(r,title||'Appel de groupe')}
 function enter(r,title){callS={id:r.callId,mode:r.mode,ice:r.ice,peers:new Map(),t0:0,timer:null,muted:false,camOff:false,facing:'user'};
-document.body.insertAdjacentHTML('beforeend',`<div id="call"><div class="ctop"><b>${E(title||'Appel')}</b><br><span id="ctm">Appel en cours…</span></div><div id="cg"></div><video id="lv" muted autoplay playsinline></video>
+document.body.insertAdjacentHTML('beforeend',`<div id="call"><div class="ctop"><b>${E(title||'Appel')}</b><br><span id="ctm">Appel en cours…</span><small id="cdbg" style="display:block;opacity:.55;font-size:11px;margin-top:4px"></small></div><div id="cg"></div><video id="lv" muted autoplay playsinline></video>
 <div class="cbar"><button id="cmu" aria-label="Micro">${ic('mic',24)}</button><button id="ccm" aria-label="Caméra">${ic('video',24)}</button><button id="cfl" aria-label="Changer de caméra">${ic('flip',24)}</button><button id="chg" class="hang" aria-label="Raccrocher"><span style="display:inline-block;transform:rotate(135deg)">${ic('phone',26)}</span></button></div></div>`);
 const hasV=localS.getVideoTracks().length>0;$('lv').srcObject=localS;$('lv').hidden=!hasV;$('ccm').hidden=$('cfl').hidden=!hasV;
 $('cmu').onclick=()=>{callS.muted=!callS.muted;localS.getAudioTracks().forEach(t=>t.enabled=!callS.muted);$('cmu').innerHTML=ic(callS.muted?'micoff':'mic',24)};
@@ -24,11 +24,14 @@ $('cfl').onclick=flipCam;$('chg').onclick=hangUp;
 r.peers.forEach(u=>makePeer(u,true));if(!r.peers.length)$('ctm').textContent='Appel en cours…'}
 function addTile(p){const d=document.createElement('div');d.className='tile';d.id='tl'+p.u.id;d.innerHTML=`<video autoplay playsinline></video>${ava(p.u.id,p.u.name,p.u.avatar,72)}<span class="tn">${E(p.u.name)}</span>`;$('cg').appendChild(d);p.el=d}
 function makePeer(u,offer){if(!callS)return;if(callS.peers.has(u.id))dropPeer(u.id);
-const pc=new RTCPeerConnection({iceServers:callS.ice}),p={u,pc,pend:[],el:null};callS.peers.set(u.id,p);addTile(p);
+const pc=new RTCPeerConnection({iceServers:callS.ice}),p={u,pc,pend:[],el:null,cand:{host:0,srflx:0,relay:0}};callS.peers.set(u.id,p);addTile(p);
+const hasTurn=(callS.ice||[]).some(x=>[].concat(x.urls).some(y=>/^turns?:/.test(y)));
+{const st=$('ctm');if(st&&!callS.t0)st.textContent='Connexion audio…'}
+setTimeout(()=>{if(callS&&!callS.t0&&callS.peers.get(u.id)===p){const d=$('cdbg');if(d)d.textContent='Pas de son : TURN '+(hasTurn?'oui':'NON')+' · relais '+p.cand.relay+' · ice '+pc.iceConnectionState}},12000);
 localS.getTracks().forEach(t=>pc.addTrack(t,localS));
-pc.onicecandidate=e=>{if(e.candidate)sig(u.id,{type:'candidate',candidate:e.candidate.toJSON?e.candidate.toJSON():e.candidate})};
+pc.onicecandidate=e=>{if(e.candidate){const t=e.candidate.type;if(t&&p.cand[t]!==undefined)p.cand[t]++}if(e.candidate)sig(u.id,{type:'candidate',candidate:e.candidate.toJSON?e.candidate.toJSON():e.candidate})};
 pc.ontrack=e=>{const v=p.el&&p.el.querySelector('video');if(!v)return;v.srcObject=e.streams[0];v.play().catch(()=>{});p.el.classList.toggle('hasv',e.streams[0].getVideoTracks().length>0)};
-pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s==='connected'){startTimer();capBitrate(pc)}if(s==='failed')toast('Connexion impossible avec '+u.name+' : un serveur TURN est probablement nécessaire')};
+pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s==='connected'){startTimer();capBitrate(pc);const d=$('cdbg');if(d)d.textContent=''}if(s==='failed')toast('Connexion impossible avec '+u.name+' : un serveur TURN est probablement nécessaire')};
 if(offer)pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>sig(u.id,{type:'offer',sdp:pc.localDescription.sdp})).catch(()=>toast('Échec de l’appel'))}
 function capBitrate(pc){try{const s=pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(!s)return;const q=s.getParameters();if(!q.encodings||!q.encodings.length)q.encodings=[{}];q.encodings[0].maxBitrate=callS&&callS.peers.size>1?250000:450000;s.setParameters(q).catch(()=>{})}catch(e){}}
 const sig=(to,data)=>callS&&callAsk('call:signal',{callId:callS.id,to,data});
